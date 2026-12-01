@@ -12,7 +12,7 @@
 
 namespace Exelearning\ElpParser\Tests\Unit;
 
-require_once __DIR__ . '/../../src/ElpParser.php';
+require_once __DIR__ . '/../../src/ELPParser.php';
 
 use Exelearning\ELPParser;
 use Exception;

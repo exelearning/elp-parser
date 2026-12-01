@@ -226,10 +226,27 @@ it(
 );
 
 it(
-    'executes the historical direct include compatibility loader',
+    'loads the parser by including its file directly',
     function () {
-        require __DIR__ . '/../../src/ElpParser.php';
+        require_once __DIR__ . '/../../src/ELPParser.php';
 
         expect(class_exists(\Exelearning\ELPParser::class))->toBeTrue();
+    }
+);
+
+it(
+    'has no two source files whose names differ only in case',
+    function () {
+        // On macOS and Windows only one of them survives a checkout (#42).
+        $root = dirname(__DIR__, 2);
+        $names = [];
+        foreach (['src', 'tests', 'bin', 'schema'] as $dir) {
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("$root/$dir", \FilesystemIterator::SKIP_DOTS));
+            foreach ($files as $file) {
+                $names[] = strtolower(substr($file->getPathname(), strlen($root)));
+            }
+        }
+
+        expect(count($names))->toBe(count(array_unique($names)));
     }
 );
