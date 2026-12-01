@@ -226,10 +226,33 @@ it(
 );
 
 it(
-    'executes the historical direct include compatibility loader',
+    'loads the parser by including its file on its own, without the autoloader',
     function () {
-        require __DIR__ . '/../../src/ElpParser.php';
+        $file = escapeshellarg(dirname(__DIR__, 2) . '/src/ELPParser.php');
+        $code = escapeshellarg('require ' . $file . '; exit(class_exists("Exelearning\\ELPParser", false) ? 0 : 1);');
+        exec(PHP_BINARY . ' -r ' . $code, $output, $status);
 
-        expect(class_exists(\Exelearning\ELPParser::class))->toBeTrue();
+        expect($status)->toBe(0);
+    }
+);
+
+it(
+    'has no two tracked files whose names differ only in case',
+    function () {
+        // On macOS and Windows only one of them survives a checkout (#42). The git index is read, not the
+        // working tree, because on those systems the two files are already one.
+        $root = dirname(__DIR__, 2);
+        if (!file_exists($root . '/.git')) {
+            $this->markTestSkipped('not a git checkout');
+        }
+        exec('git -C ' . escapeshellarg($root) . ' ls-files', $files, $status);
+        expect($status)->toBe(0);
+
+        $collisions = array_keys(array_filter(
+            array_count_values(array_map('strtolower', $files)),
+            static fn (int $count): bool => $count > 1
+        ));
+
+        expect($collisions)->toBe([]);
     }
 );
