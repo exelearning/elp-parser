@@ -57,8 +57,19 @@ jobs:
       - name: Install dependencies
         run: composer update --prefer-stable --prefer-dist --no-interaction
 
+      # The shared .elpx test corpus, at a fixed tag: tests/Unit/CorpusTest.php reads it.
+      - name: Checkout elpx-test-corpus
+        uses: actions/checkout@v7
+        with:
+          repository: ateeducacion/elpx-test-corpus
+          ref: v0.2.4
+          path: elpx-test-corpus
+          persist-credentials: false
+
       - name: Execute Pest tests
         run: composer test
+        env:
+          ELPX_TEST_CORPUS: ${{ github.workspace }}/elpx-test-corpus/corpus
 
   coverage:
     runs-on: ubuntu-latest

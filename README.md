@@ -418,6 +418,13 @@ The corpus runner can also be used locally:
 php tests/upstream-compat.php /path/to/exelearning/test/fixtures
 ```
 
+`tests/Unit/CorpusTest.php` runs the shared [elpx-test-corpus](https://github.com/ateeducacion/elpx-test-corpus): seeded valid, edge and invalid packages with the results each must give (structure, unused and missing resources, validation findings), and pairs with one known change for `diff`. CI checks it out at a fixed tag; locally, point `ELPX_TEST_CORPUS` at its `corpus/` folder (the tests are skipped otherwise):
+
+```bash
+git clone --depth 1 --branch v0.2.4 https://github.com/ateeducacion/elpx-test-corpus ../elpx-test-corpus
+ELPX_TEST_CORPUS=../elpx-test-corpus/corpus composer test
+```
+
 ## Project documentation
 
 - [Getting started](docs/getting-started.md)
