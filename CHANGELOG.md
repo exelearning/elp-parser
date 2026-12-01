@@ -9,6 +9,7 @@ See the current pull requests and GitHub release notes for changes not yet publi
 ### Added
 
 - `ELPParser::hasNavigationStructure()`: whether `content.xml` has the `<odeNavStructures>` element (#44).
+- Packages are found the way eXeLearning finds them: a ZIP whose entries all live under one folder (GitHub's "Download ZIP", a compressed folder; macOS `__MACOSX/` and `._*` entries are ignored) is read without that folder, and a ZIP whose only package is one `.elp`/`.elpx` at its root is read in its place, one level down at most. Entry names, `extract()` and the hash of a nested package refer to the package itself. More than one nested package is refused (#45).
 
 ### Changed
 

@@ -17,6 +17,7 @@ namespace Exelearning\Archive;
 use Exelearning\Exception\InvalidArchiveException;
 use Exelearning\Exception\ResourceLimitException;
 use Exelearning\Exception\UnsafeArchiveException;
+use Exelearning\Exception\UnsupportedFormatException;
 use ZipArchive;
 
 /**
@@ -32,6 +33,15 @@ class ArchiveReader
 {
     private const ZIP_OPSYS_UNIX = 3;
 
+    /** Folder every entry lives under (GitHub "Download ZIP", a compressed folder), stripped from names. */
+    private string $prefix = '';
+
+    /** Entry names as the package sees them, once the layout is resolved. */
+    private ?array $entries = null;
+
+    /** Temporary copy of a package nested in this ZIP, read instead of it. */
+    private ?string $nestedFile = null;
+
     /**
      * @param string        $filePath Project archive path.
      * @param ArchiveLimits $limits   Resource limits.
@@ -43,11 +53,136 @@ class ArchiveReader
     }
 
     /**
+     * Remove the temporary copy of a nested package.
+     */
+    public function __destruct()
+    {
+        if ($this->nestedFile !== null) {
+            @unlink($this->nestedFile);
+        }
+    }
+
+    /**
      * Validate the archive and return its entry names.
+     *
+     * Packages are found the way eXeLearning finds them: when there is no content.xml or contentv3.xml at
+     * the root, a single top-level folder is stripped from every name (macOS __MACOSX/ and ._* entries are
+     * ignored), and a ZIP whose only package is one .elp/.elpx at its root is read in its place, one level
+     * down at most.
      *
      * @return array<int, string>
      */
     public function inspect(): array
+    {
+        if ($this->entries === null) {
+            // Set first: copying out a nested package reads entries through this reader again.
+            $this->entries = [];
+            try {
+                $this->entries = $this->resolveLayout();
+            } catch (\Throwable $exception) {
+                $this->entries = null;
+                throw $exception;
+            }
+        }
+
+        return $this->entries;
+    }
+
+    /**
+     * Find where the package is in the archive: at its root, under one folder or nested in it.
+     *
+     * @return array<int, string>
+     */
+    private function resolveLayout(): array
+    {
+        $names = $this->inspectArchive();
+        $hasContent = static fn (array $list): bool => in_array('content.xml', $list, true)
+            || in_array('contentv3.xml', $list, true);
+
+        if (!$hasContent($names)) {
+            $kept = array_values(array_filter($names, fn (string $name): bool => !self::isOsMetadata($name)));
+            $top = strstr($kept[0] ?? '', '/', true);
+            if (is_string($top) && $top !== '') {
+                $inFolder = array_filter($kept, static fn (string $name): bool => str_starts_with($name, $top . '/'));
+                if (count($inFolder) === count($kept)) {
+                    $this->prefix = $top . '/';
+                }
+            }
+        }
+
+        $entries = [];
+        foreach ($names as $name) {
+            if (self::isOsMetadata($name) || !str_starts_with($name, $this->prefix)) {
+                continue;
+            }
+            $entry = substr($name, strlen($this->prefix));
+            if ($entry !== '') {
+                $entries[] = $entry;
+            }
+        }
+
+        if ($hasContent($entries) || $this->nestedFile !== null) {
+            return $entries;
+        }
+
+        $packages = array_values(array_filter(
+            $entries,
+            static fn (string $entry): bool => preg_match('/^[^\/]+\.elpx?$/i', $entry) === 1
+        ));
+        if (count($packages) > 1) {
+            throw new UnsupportedFormatException(
+                'The ZIP holds more than one eXeLearning package: extract the one to open.'
+            );
+        }
+        if ($packages === []) {
+            return $entries;
+        }
+
+        // One package inside: copy it out under the same limits and safety checks, and read it instead.
+        $nested = tempnam(sys_get_temp_dir(), 'elp-nested-');
+        if ($nested === false) {
+            throw new InvalidArchiveException('Unable to create a temporary file for the nested package.');
+        }
+        $this->nestedFile = $nested;
+        $this->extractEntry($packages[0], $nested);
+        $this->filePath = $nested;
+        $this->prefix = '';
+
+        return $this->resolveLayout();
+    }
+
+    /**
+     * Files operating systems add when they compress a folder: macOS's __MACOSX/ and ._ AppleDouble files.
+     *
+     * @param string $name Entry name.
+     *
+     * @return bool
+     */
+    private static function isOsMetadata(string $name): bool
+    {
+        return str_starts_with($name, '__MACOSX/') || str_starts_with(basename($name), '._');
+    }
+
+    /**
+     * The name of a package entry in the archive.
+     *
+     * @param string $entryName Entry name as the package sees it.
+     *
+     * @return string
+     */
+    private function archiveName(string $entryName): string
+    {
+        $this->inspect();
+
+        return $this->prefix . $entryName;
+    }
+
+    /**
+     * Validate the archive itself and return its raw entry names.
+     *
+     * @return array<int, string>
+     */
+    private function inspectArchive(): array
     {
         $zip = $this->openArchive();
 
@@ -120,10 +255,11 @@ class ArchiveReader
     public function readEntry(string $entryName, ?int $maxBytes = null): string
     {
         $limit = $maxBytes ?? $this->limits->maxEntryBytes;
+        $archiveName = $this->archiveName($entryName);
         $zip = $this->openArchive();
 
         try {
-            $index = $zip->locateName($entryName);
+            $index = $zip->locateName($archiveName);
             if ($index === false) {
                 throw new InvalidArchiveException('ZIP entry not found: ' . $entryName);
             }
@@ -133,7 +269,7 @@ class ArchiveReader
                 throw new ResourceLimitException('ZIP entry exceeds the configured read limit: ' . $entryName);
             }
 
-            $stream = $zip->getStream($entryName);
+            $stream = $zip->getStream($archiveName);
             if ($stream === false) {
                 throw new InvalidArchiveException('Unable to read ZIP entry: ' . $entryName);
             }
@@ -158,6 +294,7 @@ class ArchiveReader
     public function hashArchive(string $algorithm = 'sha256'): string
     {
         $this->assertHashAlgorithm($algorithm);
+        $this->inspect(); // a nested package is hashed, not the ZIP around it
 
         $hash = hash_file($algorithm, $this->filePath);
         if ($hash === false) {
@@ -180,10 +317,11 @@ class ArchiveReader
         string $algorithm = 'sha256'
     ): string {
         $this->assertHashAlgorithm($algorithm);
+        $archiveName = $this->archiveName($entryName);
         $zip = $this->openArchive();
 
         try {
-            $index = $zip->locateName($entryName);
+            $index = $zip->locateName($archiveName);
             if ($index === false) {
                 throw new InvalidArchiveException('ZIP entry not found: ' . $entryName);
             }
@@ -198,7 +336,7 @@ class ArchiveReader
                 );
             }
 
-            $stream = $zip->getStream($entryName);
+            $stream = $zip->getStream($archiveName);
             if ($stream === false) {
                 throw new InvalidArchiveException('Unable to read ZIP entry: ' . $entryName);
             }
@@ -247,10 +385,11 @@ class ArchiveReader
      */
     public function hasEntry(string $entryName): bool
     {
+        $archiveName = $this->archiveName($entryName);
         $zip = $this->openArchive();
 
         try {
-            return $zip->locateName($entryName) !== false;
+            return $zip->locateName($archiveName) !== false;
         } finally {
             $zip->close();
         }
@@ -275,16 +414,17 @@ class ArchiveReader
         }
 
         $limit = $maxBytes ?? $this->limits->maxEntryBytes;
+        $archiveName = $this->archiveName($entryName);
         $zip = $this->openArchive();
 
         try {
-            $index = $zip->locateName($entryName);
+            $index = $zip->locateName($archiveName);
             if ($index === false) {
                 throw new InvalidArchiveException('ZIP entry not found: ' . $entryName);
             }
 
-            $this->assertSafeEntryName($entryName);
-            $this->assertNotSymlink($zip, $index, $entryName);
+            $this->assertSafeEntryName($archiveName);
+            $this->assertNotSymlink($zip, $index, $archiveName);
 
             $stat = $zip->statIndex($index);
             if (is_array($stat) && (int) ($stat['size'] ?? 0) > $limit) {
@@ -293,7 +433,7 @@ class ArchiveReader
                 );
             }
 
-            $stream = $zip->getStream($entryName);
+            $stream = $zip->getStream($archiveName);
             if ($stream === false) {
                 throw new InvalidArchiveException('Unable to read ZIP entry: ' . $entryName);
             }
@@ -402,13 +542,22 @@ class ArchiveReader
 
         try {
             for ($index = 0; $index < $zip->numFiles; $index++) {
-                $entryName = $zip->getNameIndex($index);
-                if ($entryName === false) {
+                $archiveName = $zip->getNameIndex($index);
+                if ($archiveName === false) {
                     continue;
                 }
 
-                $this->assertSafeEntryName($entryName);
-                $this->assertNotSymlink($zip, $index, $entryName);
+                $this->assertSafeEntryName($archiveName);
+                $this->assertNotSymlink($zip, $index, $archiveName);
+
+                // Only the package: not the folder around it, nor what the OS added when compressing.
+                if (self::isOsMetadata($archiveName) || !str_starts_with($archiveName, $this->prefix)) {
+                    continue;
+                }
+                $entryName = substr($archiveName, strlen($this->prefix));
+                if ($entryName === '') {
+                    continue;
+                }
 
                 $targetPath = $destinationRoot
                     . DIRECTORY_SEPARATOR
@@ -426,7 +575,7 @@ class ArchiveReader
                     throw new UnsafeArchiveException('Unsafe extraction target detected: ' . $entryName);
                 }
 
-                $stream = $zip->getStream($entryName);
+                $stream = $zip->getStream($archiveName);
                 if ($stream === false) {
                     throw new InvalidArchiveException('Unable to read ZIP entry: ' . $entryName);
                 }
