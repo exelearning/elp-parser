@@ -16,6 +16,10 @@ namespace Exelearning\ElpParser\Tests\Unit;
 
 use Exelearning\Diff\ProjectDiffer;
 use Exelearning\ELPParser;
+use Exelearning\Exception\InvalidArchiveException;
+use Exelearning\Exception\InvalidXmlException;
+use Exelearning\Exception\UnsafeArchiveException;
+use Exelearning\Exception\UnsupportedFormatException;
 
 /**
  * The corpus index, or null when ELPX_TEST_CORPUS is not set.
@@ -29,7 +33,12 @@ function corpusIndex(): ?array
         return null;
     }
 
-    $index = json_decode((string) file_get_contents($root . '/index.json'), true);
+    $file = $root . '/index.json';
+    if (!is_file($file)) {
+        throw new \RuntimeException("ELPX_TEST_CORPUS=$root: no index.json there; point it at the corpus/ folder");
+    }
+    $index = json_decode((string) file_get_contents($file), true);
+    expect($index)->toBeArray();
     expect($index['schemaVersion'])->toBe(1);
 
     return $index;
@@ -44,7 +53,28 @@ function corpusIndex(): ?array
  */
 function corpusFile(string $file): string
 {
-    return getenv('ELPX_TEST_CORPUS') . '/' . $file;
+    $path = getenv('ELPX_TEST_CORPUS') . '/' . $file;
+    expect(is_file($path))->toBeTrue("$path does not exist");
+
+    return $path;
+}
+
+/**
+ * The case with this id, which must exist.
+ *
+ * @param array<string, mixed> $index Corpus index.
+ * @param string               $id    Case id.
+ *
+ * @return array<string, mixed>
+ */
+function corpusCase(array $index, string $id): array
+{
+    foreach ($index['cases'] as $case) {
+        if ($case['id'] === $id) {
+            return $case;
+        }
+    }
+    throw new \RuntimeException("$id is not in the corpus");
 }
 
 /** Corpus codes and the validation codes elp-parser uses for the same finding. */
@@ -72,6 +102,21 @@ const CORPUS_CODES_IGNORED = [
     'UNSAFE_PATH' => 'the parser throws',
 ];
 
+/** The exception each kind of unreadable file must raise. */
+const CORPUS_EXCEPTIONS = [
+    'ZIP_INVALID' => InvalidArchiveException::class,
+    'CONTENT_XML_MISSING' => UnsupportedFormatException::class,
+    'XML_MALFORMED' => InvalidXmlException::class,
+    'NESTED_PACKAGE_AMBIGUOUS' => UnsupportedFormatException::class,
+    'UNSAFE_PATH' => UnsafeArchiveException::class,
+];
+
+/**
+ * Findings elp-parser reports on its own, about how complete a package is rather than about the corpus's
+ * defects: the corpus packages carry content.xml and resources but no theme, libraries or runtimes.
+ */
+const CORPUS_OWN_FINDINGS = ['missing_idevice_runtime', 'missing_v4_baseline_file', 'missing_v4_baseline_directory'];
+
 /** Where elp-parser's verdict differs from eXeLearning's on purpose: a broken reference or parent is an error. */
 const CORPUS_STRICTER = ['edge/missing-resource', 'edge/orphan-parent'];
 
@@ -94,8 +139,7 @@ it(
             }
 
             $parser = ELPParser::fromFile(corpusFile($case['file']));
-            $missing = array_values(array_unique(array_column($parser->getBrokenReferences(), 'reference')));
-            sort($missing);
+            $missing = $parser->getMissingAssets();
 
             expect([$case['id'], count($parser->getPages()), count($parser->getIdevices())])
                 ->toBe([$case['id'], $expected['pages'], $expected['idevices']]);
@@ -124,12 +168,10 @@ it(
                     ->toBeTrue("{$case['id']}: corpus code $code is neither mapped nor ignored");
             }
 
-            $unreadable = array_filter(
-                $expected['errors'],
-                static fn (string $code): bool => preg_match('/^(ZIP_|CONTENT_XML_|XML_|NESTED_|UNSAFE_)/', $code) === 1
-            );
+            $unreadable = array_values(array_intersect(array_keys(CORPUS_EXCEPTIONS), $expected['errors']));
             if ($unreadable !== []) {
-                expect(static fn () => ELPParser::fromFile(corpusFile($case['file'])))->toThrow(\Exception::class);
+                $path = corpusFile($case['file']);
+                expect(static fn () => ELPParser::fromFile($path))->toThrow(CORPUS_EXCEPTIONS[$unreadable[0]]);
                 continue;
             }
             if (in_array($case['id'], CORPUS_NOT_OPENED_YET, true)) {
@@ -147,9 +189,13 @@ it(
                 }
             }
 
-            if ($case['category'] === 'valid') {
-                expect([$case['id'], $result->has('invalid_idevice_state')])->toBe([$case['id'], false]);
-            }
+            // Nothing beyond what the corpus expects, apart from elp-parser's own completeness findings.
+            $allowed = array_merge(CORPUS_OWN_FINDINGS, ...array_map(static fn (string $code): array => CORPUS_CODES[$code] ?? [], $codes));
+            $reported = array_map(
+                static fn ($diagnostic): string => $diagnostic->getCode(),
+                array_merge($result->errors(), $result->warnings())
+            );
+            expect([$case['id'], array_values(array_unique(array_diff($reported, $allowed)))])->toBe([$case['id'], []]);
         }
     }
 );
@@ -161,10 +207,16 @@ it(
             $this->markTestSkipped('ELPX_TEST_CORPUS is not set');
         }
 
+        $index = corpusIndex();
+        foreach (CORPUS_STRICTER as $id) {
+            corpusCase($index, $id);
+        }
         foreach (CORPUS_NOT_OPENED_YET as $id) {
+            $case = corpusCase($index, $id);
+            expect($case['expected']['opens'])->toBeTrue();
             // When #45 is fixed this fails: move the ids out of CORPUS_NOT_OPENED_YET.
-            expect(static fn () => ELPParser::fromFile(corpusFile(str_contains($id, 'nested') ? "$id.zip" : "$id.elpx")))
-                ->toThrow(\Exception::class);
+            $path = corpusFile($case['file']);
+            expect(static fn () => ELPParser::fromFile($path))->toThrow(UnsupportedFormatException::class);
         }
     }
 );
