@@ -226,27 +226,33 @@ it(
 );
 
 it(
-    'loads the parser by including its file directly',
+    'loads the parser by including its file on its own, without the autoloader',
     function () {
-        require_once __DIR__ . '/../../src/ELPParser.php';
+        $file = escapeshellarg(dirname(__DIR__, 2) . '/src/ELPParser.php');
+        $code = escapeshellarg('require ' . $file . '; exit(class_exists("Exelearning\\ELPParser", false) ? 0 : 1);');
+        exec(PHP_BINARY . ' -r ' . $code, $output, $status);
 
-        expect(class_exists(\Exelearning\ELPParser::class))->toBeTrue();
+        expect($status)->toBe(0);
     }
 );
 
 it(
-    'has no two source files whose names differ only in case',
+    'has no two tracked files whose names differ only in case',
     function () {
-        // On macOS and Windows only one of them survives a checkout (#42).
+        // On macOS and Windows only one of them survives a checkout (#42). The git index is read, not the
+        // working tree, because on those systems the two files are already one.
         $root = dirname(__DIR__, 2);
-        $names = [];
-        foreach (['src', 'tests', 'bin', 'schema'] as $dir) {
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("$root/$dir", \FilesystemIterator::SKIP_DOTS));
-            foreach ($files as $file) {
-                $names[] = strtolower(substr($file->getPathname(), strlen($root)));
-            }
+        if (!file_exists($root . '/.git')) {
+            $this->markTestSkipped('not a git checkout');
         }
+        exec('git -C ' . escapeshellarg($root) . ' ls-files', $files, $status);
+        expect($status)->toBe(0);
 
-        expect(count($names))->toBe(count(array_unique($names)));
+        $collisions = array_keys(array_filter(
+            array_count_values(array_map('strtolower', $files)),
+            static fn (int $count): bool => $count > 1
+        ));
+
+        expect($collisions)->toBe([]);
     }
 );

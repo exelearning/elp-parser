@@ -13,6 +13,14 @@ Minor releases may add:
 
 Breaking changes to existing public methods or documented output contracts should be reserved for a major release.
 
+## `ElpParser.php` removed
+
+`src/ElpParser.php` and `src/ELPParser.php` differed only in case, which breaks checkouts on macOS and Windows (#42). Only `src/ELPParser.php`, the file Composer's PSR-4 autoloader loads for `Exelearning\ELPParser`, is kept.
+
+- **Composer users:** nothing to do.
+- **Direct includes** of `src/ElpParser.php` (the class file up to v1.0.0) on a case-sensitive file system: include `src/ELPParser.php` instead.
+- **An existing clone on macOS or Windows:** both names are one file there, so the pull that deletes `ElpParser.php` can delete the class file too. Restore it with `git checkout -- src/ELPParser.php`.
+
 ## Deprecations
 
 Deprecated APIs should remain available for at least one minor release cycle where practical and should document their replacement.
