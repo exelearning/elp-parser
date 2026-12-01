@@ -171,6 +171,16 @@ it(
                     'libs/common.js',
                 ];
             }
+
+            public function getContentFile(): string
+            {
+                return 'content.xml';
+            }
+
+            public function getEntryContents(string $entryName, ?int $maxBytes = null): string
+            {
+                return '<ode xmlns="http://www.intef.es/xsd/ode"><odeNavStructures/></ode>';
+            }
         };
 
         $result = (new PackageValidator())->validate($parser);
@@ -185,8 +195,9 @@ it(
         expect($errorCodes)->toContain('page_hierarchy_cycle');
         expect($errorCodes)->toContain('block_page_mismatch');
         expect($errorCodes)->toContain('broken_internal_link');
+        expect($errorCodes)->toContain('missing_page_id');
+        expect($errorCodes)->not->toContain('missing_nav_structures');
 
-        expect($warningCodes)->toContain('missing_page_id');
         expect($warningCodes)->toContain('noncanonical_project_id');
         expect($warningCodes)->toContain('duplicate_page_order');
         expect($warningCodes)->toContain('duplicate_block_order');
@@ -269,5 +280,100 @@ it(
             'errors' => [],
             'warnings' => [],
         ]);
+    }
+);
+
+it(
+    'fails a project without odeNavStructures or with a page that has no identifier (#44)',
+    function () {
+        $validate = function (string $navigation, array $pages) {
+            $parser = new class ($navigation, $pages) extends ELPParser {
+                public function __construct(private string $navigation, private array $pageList)
+                {
+                }
+
+                public function getBrokenReferences(): array
+                {
+                    return [];
+                }
+
+                public function getPages(): array
+                {
+                    return $this->pageList;
+                }
+
+                public function getBlocks(): array
+                {
+                    return [];
+                }
+
+                public function getIdevices(): array
+                {
+                    return [];
+                }
+
+                public function getProjectId(): ?string
+                {
+                    return null;
+                }
+
+                public function getProjectVersionId(): ?string
+                {
+                    return null;
+                }
+
+                public function getBrokenInternalLinks(): array
+                {
+                    return [];
+                }
+
+                public function isLegacyFormat(): bool
+                {
+                    return false;
+                }
+
+                public function getMissingIdeviceRuntimes(): array
+                {
+                    return [];
+                }
+
+                public function getPackageProfile(): string
+                {
+                    return 'legacy-v2';
+                }
+
+                public function getArchiveEntries(): array
+                {
+                    return ['content.xml'];
+                }
+
+                public function getContentFile(): string
+                {
+                    return 'content.xml';
+                }
+
+                public function getEntryContents(string $entryName, ?int $maxBytes = null): string
+                {
+                    return '<?xml version="1.0"?><ode xmlns="http://www.intef.es/xsd/ode"><odeProperties/>'
+                        . $this->navigation . '</ode>';
+                }
+            };
+
+            return (new PackageValidator())->validate($parser);
+        };
+
+        $missingNavigation = $validate('', []);
+        expect($missingNavigation['valid'])->toBeFalse();
+        expect(array_column($missingNavigation['errors'], 'code'))->toBe(['missing_nav_structures']);
+
+        // Empty is allowed by the DTD; a prefixed element counts too.
+        expect($validate('<odeNavStructures/>', [])['valid'])->toBeTrue();
+        expect($validate('<x:odeNavStructures xmlns:x="u"></x:odeNavStructures>', [])['valid'])->toBeTrue();
+        // An element whose name only starts the same way does not.
+        expect($validate('<odeNavStructuresExtra/>', [])['valid'])->toBeFalse();
+
+        $noPageId = $validate('<odeNavStructures/>', [['id' => '', 'title' => 'Anonymous', 'parentId' => '']]);
+        expect($noPageId['valid'])->toBeFalse();
+        expect(array_column($noPageId['errors'], 'code'))->toBe(['missing_page_id']);
     }
 );
