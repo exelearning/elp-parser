@@ -154,3 +154,44 @@ it(
         ]);
     }
 );
+
+it(
+    'decodes XOR-obfuscated DataGame payloads as eXeLearning writes them (#43)',
+    function () {
+        // escape() of the JSON XOR-ed with 146 per UTF-16 code unit, as eXeLearning's helpers.encrypt
+        // writes it; the emoji is a surrogate pair.
+        $payload = '%E9%B0%E6%EB%E2%F7%D5%F3%FF%F7%B0%A8%B0%C3%E7%D7%EA%E6%B0%BE%B0%E3%E7%F7%E1%E6%FB%FD%FC%E1%D5%F3%FF%F7%B0%A8%C9%E9%B0%E3%E7%F7%EA%E6%FB%FD%FC%B0%A8%B0-%D1%F3%E2%FB%E6%F3%FE%B2%F6%F7%B2%D7%E1%E2%F3c%F3%AD%B2c%B2%u203E%B2%uD8AE%uDF99%B0%BE%B0%FD%E2%E6%FB%FD%FC%E1%B0%A8%C9%B0%DF%F3%F6%E0%FB%F6%B0%BE%B0%C0%FD%FF%F3%B0%CF%BE%B0%E1%FD%FE%E7%E6%FB%FD%FC%B0%A8%A2%EF%CF%EF';
+        $state = (new IdeviceStateParser())->parse(
+            '<div class="quext-IDevice"><div class="quext-version js-hidden">2</div>'
+                . '<div class="quext-DataGame js-hidden">' . $payload . '</div></div>',
+            ''
+        );
+
+        expect($state['decodeError'])->toBeNull();
+        expect($state['storagePattern'])->toBe(IdeviceStateParser::PATTERN_DATA_GAME);
+        expect($state['data']['typeGame'])->toBe('QuExt');
+        expect($state['data']['questionsGame'][0]['quextion'])->toBe('¿Capital de España? ñ € 🌋');
+        expect($state['data']['questionsGame'][0]['options'])->toBe(['Madrid', 'Roma']);
+    }
+);
+
+it(
+    'parses plain-JSON DataGame payloads without URI-decoding their strings (#43)',
+    function () {
+        $json = '{"cardsGame":[{"url":"{{context_path}}/content/resources/mapa%20de.png","eText":"50%22 off"}]}';
+        $state = (new IdeviceStateParser())->parse('<div class="flipcards-DataGame js-hidden">' . $json . '</div>', '');
+
+        expect($state['decodeError'])->toBeNull();
+        expect($state['data']['cardsGame'][0]['url'])->toBe('{{context_path}}/content/resources/mapa%20de.png');
+        expect($state['data']['cardsGame'][0]['eText'])->toBe('50%22 off');
+    }
+);
+
+it(
+    'does not take an arbitrary payload for an obfuscated one',
+    function () {
+        expect(IdeviceStateParser::decryptDataGame("caf\xC3\xA9"))->toBeNull(); // not escape() output
+        $state = (new IdeviceStateParser())->parse('<div class="x-DataGame">%%%</div>', '');
+        expect($state['decodeError'])->toBeString();
+    }
+);

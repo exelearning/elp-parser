@@ -85,10 +85,108 @@ class IdeviceStateParser
             )
         );
 
-        return $this->decodeJson(
-            rawurldecode($payload),
-            self::PATTERN_DATA_GAME
-        );
+        return $this->decodeDataGame($payload);
+    }
+
+    /**
+     * Decode a DataGame payload in the forms eXeLearning writes, most specific first.
+     *
+     * - Plain JSON (flipcards, dragdrop, relate, map…), parsed as it is: decoding it as a URI would
+     *   change its strings ("%22" inside a value, percent-encoded file names).
+     * - XOR-obfuscated JSON (quick-questions, guess, crossword, sort…): legacy unescape(), then XOR 146
+     *   per UTF-16 code unit, as eXeLearning's helpers.decrypt does.
+     * - URI-encoded JSON, accepted for compatibility.
+     *
+     * @param string $payload Text content of the DataGame element.
+     *
+     * @return array{storagePattern:string,data:mixed,decodeError:?string}
+     */
+    private function decodeDataGame(string $payload): array
+    {
+        if (str_starts_with($payload, '{')) {
+            return $this->decodeJson($payload, self::PATTERN_DATA_GAME);
+        }
+
+        $decrypted = self::decryptDataGame($payload);
+        if ($decrypted !== null && str_starts_with(ltrim($decrypted), '{')) {
+            $state = $this->decodeJson($decrypted, self::PATTERN_DATA_GAME);
+            if ($state['decodeError'] === null) {
+                return $state;
+            }
+        }
+
+        return $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
+    }
+
+    /**
+     * Undo eXeLearning's DataGame obfuscation: legacy JavaScript unescape() (%XX and %uXXXX), then XOR
+     * 146 on every UTF-16 code unit.
+     *
+     * @param string $payload Obfuscated payload.
+     *
+     * @return string|null The UTF-8 text, or null when it is not such a payload.
+     */
+    public static function decryptDataGame(string $payload): ?string
+    {
+        $units = [];
+        $length = strlen($payload);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $payload[$i];
+            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && ctype_xdigit(substr($payload, $i + 2, 4))) {
+                $units[] = hexdec(substr($payload, $i + 2, 4));
+                $i += 5;
+            } elseif ($char === '%' && $i + 2 < $length && ctype_xdigit(substr($payload, $i + 1, 2))) {
+                $units[] = hexdec(substr($payload, $i + 1, 2));
+                $i += 2;
+            } elseif (ord($char) < 0x80) {
+                $units[] = ord($char);
+            } else {
+                return null; // escape() output is ASCII only
+            }
+        }
+
+        // UTF-16 code units to UTF-8, pairing surrogates (no mbstring needed).
+        $text = '';
+        $count = count($units);
+        for ($i = 0; $i < $count; $i++) {
+            $unit = $units[$i] ^ 146;
+            if ($unit >= 0xD800 && $unit <= 0xDBFF && $i + 1 < $count) {
+                $low = $units[$i + 1] ^ 146;
+                if ($low >= 0xDC00 && $low <= 0xDFFF) {
+                    $unit = 0x10000 + (($unit - 0xD800) << 10) + ($low - 0xDC00);
+                    $i++;
+                }
+            }
+            if ($unit >= 0xD800 && $unit <= 0xDFFF) {
+                return null; // a lone surrogate: not text eXeLearning wrote
+            }
+            $text .= self::utf8($unit);
+        }
+
+        return $text;
+    }
+
+    /**
+     * Encode one Unicode code point as UTF-8.
+     *
+     * @param int $codePoint Code point (not a surrogate).
+     *
+     * @return string
+     */
+    private static function utf8(int $codePoint): string
+    {
+        if ($codePoint < 0x80) {
+            return chr($codePoint);
+        }
+        if ($codePoint < 0x800) {
+            return chr(0xC0 | ($codePoint >> 6)) . chr(0x80 | ($codePoint & 0x3F));
+        }
+        if ($codePoint < 0x10000) {
+            return chr(0xE0 | ($codePoint >> 12)) . chr(0x80 | (($codePoint >> 6) & 0x3F)) . chr(0x80 | ($codePoint & 0x3F));
+        }
+
+        return chr(0xF0 | ($codePoint >> 18)) . chr(0x80 | (($codePoint >> 12) & 0x3F))
+            . chr(0x80 | (($codePoint >> 6) & 0x3F)) . chr(0x80 | ($codePoint & 0x3F));
     }
 
     /**
