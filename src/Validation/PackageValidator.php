@@ -41,6 +41,7 @@ class PackageValidator
             ];
         }
 
+        $this->validateNavigation($parser, $errors);
         $this->validateIdentifiers($parser, $errors, $warnings);
         $this->validatePageHierarchy($parser, $errors, $warnings);
         $this->validateOrdersAndRelationships($parser, $errors, $warnings);
@@ -54,6 +55,26 @@ class PackageValidator
             'errors' => $errors,
             'warnings' => $warnings,
         ];
+    }
+
+    /**
+     * Require <odeNavStructures> in a content.xml project: the DTD and eXeLearning's validator require
+     * it, even when it is empty.
+     *
+     * @param ELPParser                       $parser Parsed project.
+     * @param array<int, array<string,mixed>> $errors Validation errors.
+     *
+     * @return void
+     */
+    private function validateNavigation(ELPParser $parser, array &$errors): void
+    {
+        if (!$parser->hasNavigationStructure()) {
+            $errors[] = [
+                'code' => 'missing_nav_structures',
+                'message' => 'content.xml has no <odeNavStructures> element.',
+                'context' => [],
+            ];
+        }
     }
 
     /**
@@ -146,11 +167,18 @@ class PackageValidator
         foreach ($pages as $page) {
             $id = (string) ($page['id'] ?? '');
             if ($id === '') {
-                $warnings[] = [
+                // In content.xml eXeLearning's validator rejects it and its importer overflows the stack on
+                // it; a legacy contentv3.xml page has no such id to lose.
+                $diagnostic = [
                     'code' => 'missing_page_id',
                     'message' => 'A page has no identifier.',
                     'context' => ['title' => $page['title'] ?? ''],
                 ];
+                if ($parser->isLegacyFormat()) {
+                    $warnings[] = $diagnostic;
+                } else {
+                    $errors[] = $diagnostic;
+                }
                 continue;
             }
 
