@@ -190,8 +190,33 @@ it(
 it(
     'does not take an arbitrary payload for an obfuscated one',
     function () {
-        expect(IdeviceStateParser::decryptDataGame("caf\xC3\xA9"))->toBeNull(); // not escape() output
-        $state = (new IdeviceStateParser())->parse('<div class="x-DataGame">%%%</div>', '');
-        expect($state['decodeError'])->toBeString();
+        $parser = new IdeviceStateParser();
+        // Not escape() output, and not JSON in any form.
+        expect($parser->parse("<div class=\"x-DataGame\">caf\xC3\xA9</div>", '')['decodeError'])->toBeString();
+        expect($parser->parse('<div class="x-DataGame">%%%</div>', '')['decodeError'])->toBeString();
+    }
+);
+
+it(
+    'keeps reading JSON with percent-encoded quotes, JSON arrays and obfuscated text cut through an emoji',
+    function () {
+        $parser = new IdeviceStateParser();
+        expect($parser->parse('<div class="x-DataGame">{%22a%22:1}</div>', '')['data'])->toBe(['a' => 1]);
+        expect($parser->parse('<div class="x-DataGame">[{"url":"a%20b.png"}]</div>', '')['data'])
+            ->toBe([['url' => 'a%20b.png']]);
+
+        // {"q":"<lone high surrogate>"}, obfuscated: decoded, with U+FFFD in its place.
+        $obfuscate = static fn (array $units): string => implode('', array_map(
+            static fn (int $u): string => sprintf(($u ^ 146) > 0xFF ? '%%u%04X' : '%%%02X', $u ^ 146),
+            $units
+        ));
+        $units = array_merge(array_map('ord', str_split('{"q":"')), [0xD83C], array_map('ord', str_split('"}')));
+        $state = $parser->parse('<div class="x-DataGame">' . $obfuscate($units) . '</div>', '');
+        expect($state['decodeError'])->toBeNull();
+        expect($state['data']['q'])->toBe("\u{FFFD}");
+
+        // A truncated obfuscated game reports a JSON error, not a URI-decoding one.
+        $cut = $parser->parse('<div class="x-DataGame">' . $obfuscate(array_map('ord', str_split('{"q":"ab'))) . '</div>', '');
+        expect($cut['decodeError'])->not->toContain('UTF-8');
     }
 );

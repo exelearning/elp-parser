@@ -59,7 +59,7 @@ class IdeviceStateParser
     }
 
     /**
-     * Extract URI-encoded DataGame state from htmlView.
+     * Extract DataGame state from htmlView: plain, XOR-obfuscated or URI-encoded JSON (see decodeDataGame).
      *
      * @param string $html Rendered HTML.
      *
@@ -103,16 +103,22 @@ class IdeviceStateParser
      */
     private function decodeDataGame(string $payload): array
     {
-        if (str_starts_with($payload, '{')) {
-            return $this->decodeJson($payload, self::PATTERN_DATA_GAME);
-        }
-
-        $decrypted = self::decryptDataGame($payload);
-        if ($decrypted !== null && str_starts_with(ltrim($decrypted), '{')) {
-            $state = $this->decodeJson($decrypted, self::PATTERN_DATA_GAME);
+        if (str_starts_with($payload, '{') || str_starts_with($payload, '[')) {
+            $state = $this->decodeJson($payload, self::PATTERN_DATA_GAME);
             if ($state['decodeError'] === null) {
                 return $state;
             }
+
+            // JSON with percent-encoded quotes ({%22a%22:1}) is still URI-encoded JSON.
+            $decoded = $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
+
+            return $decoded['decodeError'] === null ? $decoded : $state;
+        }
+
+        $decrypted = self::decryptDataGame($payload);
+        if ($decrypted !== null && preg_match('/^\s*[\[{]/', $decrypted) === 1) {
+            // It is an obfuscated game: report its own error (truncated, damaged), not a URI-decoding one.
+            return $this->decodeJson($decrypted, self::PATTERN_DATA_GAME);
         }
 
         return $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
@@ -126,7 +132,7 @@ class IdeviceStateParser
      *
      * @return string|null The UTF-8 text, or null when it is not such a payload.
      */
-    public static function decryptDataGame(string $payload): ?string
+    private static function decryptDataGame(string $payload): ?string
     {
         $units = [];
         $length = strlen($payload);
@@ -158,7 +164,7 @@ class IdeviceStateParser
                 }
             }
             if ($unit >= 0xD800 && $unit <= 0xDFFF) {
-                return null; // a lone surrogate: not text eXeLearning wrote
+                $unit = 0xFFFD; // a lone surrogate (text cut through an emoji): JavaScript keeps going too
             }
             $text .= self::utf8($unit);
         }
