@@ -6,6 +6,14 @@ This project follows Semantic Versioning for its public API.
 
 See the current pull requests and GitHub release notes for changes not yet published.
 
+### Added
+
+- `ELPParser::hasNavigationStructure()`: whether `content.xml` has the `<odeNavStructures>` element (#44).
+
+### Changed
+
+- `validate()` reports two structural defects of `content.xml` projects as errors, so such projects are no longer `valid` (#44): a missing `<odeNavStructures>` element (new `missing_nav_structures`) and a page without `<odePageId>` (`missing_page_id`, a warning until now; it stays one for legacy `contentv3.xml` projects). eXeLearning's validator rejects both, and eXeLearning 4.0.6 cannot import the second. See [UPGRADING.md](UPGRADING.md#structural-validation-errors).
+
 ### Removed
 
 - `src/ElpParser.php`, a compatibility file that only included `src/ELPParser.php`. The two names differ only in case, so on macOS and Windows only one of them survived a checkout and the class could not be found (#42). Code that loads the library through Composer is not affected. Code that includes `src/ElpParser.php` by path (the class file up to v1.0.0) must include `src/ELPParser.php` instead; on macOS and Windows that include already worked. See [UPGRADING.md](UPGRADING.md#elpparserphp-removed).

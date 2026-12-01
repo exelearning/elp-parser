@@ -68,16 +68,11 @@ class PackageValidator
      */
     private function validateNavigation(ELPParser $parser, array &$errors): void
     {
-        if ($parser->isLegacyFormat()) {
-            return;
-        }
-
-        $xml = $parser->getEntryContents($parser->getContentFile());
-        if (preg_match('/<(?:[\w.-]+:)?odeNavStructures[\s\/>]/', $xml) !== 1) {
+        if (!$parser->hasNavigationStructure()) {
             $errors[] = [
                 'code' => 'missing_nav_structures',
                 'message' => 'content.xml has no <odeNavStructures> element.',
-                'context' => ['file' => $parser->getContentFile()],
+                'context' => [],
             ];
         }
     }
@@ -172,12 +167,18 @@ class PackageValidator
         foreach ($pages as $page) {
             $id = (string) ($page['id'] ?? '');
             if ($id === '') {
-                // eXeLearning's validator rejects it, and its importer overflows the stack on it.
-                $errors[] = [
+                // In content.xml eXeLearning's validator rejects it and its importer overflows the stack on
+                // it; a legacy contentv3.xml page has no such id to lose.
+                $diagnostic = [
                     'code' => 'missing_page_id',
                     'message' => 'A page has no identifier.',
                     'context' => ['title' => $page['title'] ?? ''],
                 ];
+                if ($parser->isLegacyFormat()) {
+                    $warnings[] = $diagnostic;
+                } else {
+                    $errors[] = $diagnostic;
+                }
                 continue;
             }
 

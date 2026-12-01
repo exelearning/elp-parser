@@ -172,14 +172,9 @@ it(
                 ];
             }
 
-            public function getContentFile(): string
+            public function hasNavigationStructure(): bool
             {
-                return 'content.xml';
-            }
-
-            public function getEntryContents(string $entryName, ?int $maxBytes = null): string
-            {
-                return '<ode xmlns="http://www.intef.es/xsd/ode"><odeNavStructures/></ode>';
+                return true;
             }
         };
 
@@ -286,94 +281,111 @@ it(
 it(
     'fails a project without odeNavStructures or with a page that has no identifier (#44)',
     function () {
-        $validate = function (string $navigation, array $pages) {
-            $parser = new class ($navigation, $pages) extends ELPParser {
-                public function __construct(private string $navigation, private array $pageList)
-                {
-                }
+        /** A one-page package whose content.xml has this navigation part. */
+        $package = static function (string $navigation): string {
+            $path = sys_get_temp_dir() . '/' . uniqid('elp-nav-', true) . '.elpx';
+            $zip = new \ZipArchive();
+            $zip->open($path, \ZipArchive::CREATE);
+            $zip->addFromString(
+                'content.xml',
+                '<?xml version="1.0" encoding="UTF-8"?><ode xmlns="http://www.intef.es/xsd/ode" version="2.0">'
+                    . '<odeProperties><odeProperty><key>pp_title</key><value>T</value></odeProperty></odeProperties>'
+                    . $navigation . '</ode>'
+            );
+            $zip->close();
 
-                public function getBrokenReferences(): array
-                {
-                    return [];
-                }
+            return $path;
+        };
+        $codes = static function (string $navigation, string $kind = 'errors') use ($package): array {
+            $path = $package($navigation);
+            $result = ELPParser::fromFile($path)->validate();
+            unlink($path);
 
-                public function getPages(): array
-                {
-                    return $this->pageList;
-                }
+            return array_values(array_intersect(
+                array_column($result[$kind], 'code'),
+                ['missing_nav_structures', 'missing_page_id']
+            ));
+        };
+        $page = static fn (string $id): string => '<odeNavStructure><odePageId>' . $id . '</odePageId>'
+            . '<odeParentPageId></odeParentPageId><pageName>P</pageName>'
+            . '<odeNavStructureOrder>0</odeNavStructureOrder></odeNavStructure>';
 
-                public function getBlocks(): array
-                {
-                    return [];
-                }
+        expect($codes(''))->toBe(['missing_nav_structures']);
+        // Only the real element counts: not one in a comment, nor one in another namespace.
+        expect($codes('<!-- <odeNavStructures/> -->'))->toBe(['missing_nav_structures']);
+        expect($codes('<x:odeNavStructures xmlns:x="urn:other"/>'))->toBe(['missing_nav_structures']);
+        expect($codes('<odeNavStructures/>'))->toBe([]);
+        expect($codes('<odeNavStructures>' . $page('p1') . '</odeNavStructures>'))->toBe([]);
+        expect($codes('<odeNavStructures>' . $page('') . '</odeNavStructures>'))->toBe(['missing_page_id']);
+    }
+);
 
-                public function getIdevices(): array
-                {
-                    return [];
-                }
+it(
+    'keeps a legacy page without an identifier as a warning',
+    function () {
+        $parser = new class extends ELPParser {
+            public function __construct()
+            {
+            }
 
-                public function getProjectId(): ?string
-                {
-                    return null;
-                }
+            public function getBrokenReferences(): array
+            {
+                return [];
+            }
 
-                public function getProjectVersionId(): ?string
-                {
-                    return null;
-                }
+            public function getPages(): array
+            {
+                return [['id' => '', 'title' => 'Legacy', 'parentId' => '']];
+            }
 
-                public function getBrokenInternalLinks(): array
-                {
-                    return [];
-                }
+            public function getBlocks(): array
+            {
+                return [];
+            }
 
-                public function isLegacyFormat(): bool
-                {
-                    return false;
-                }
+            public function getIdevices(): array
+            {
+                return [];
+            }
 
-                public function getMissingIdeviceRuntimes(): array
-                {
-                    return [];
-                }
+            public function getProjectId(): ?string
+            {
+                return null;
+            }
 
-                public function getPackageProfile(): string
-                {
-                    return 'legacy-v2';
-                }
+            public function getProjectVersionId(): ?string
+            {
+                return null;
+            }
 
-                public function getArchiveEntries(): array
-                {
-                    return ['content.xml'];
-                }
+            public function getBrokenInternalLinks(): array
+            {
+                return [];
+            }
 
-                public function getContentFile(): string
-                {
-                    return 'content.xml';
-                }
+            public function isLegacyFormat(): bool
+            {
+                return true;
+            }
 
-                public function getEntryContents(string $entryName, ?int $maxBytes = null): string
-                {
-                    return '<?xml version="1.0"?><ode xmlns="http://www.intef.es/xsd/ode"><odeProperties/>'
-                        . $this->navigation . '</ode>';
-                }
-            };
+            public function getMissingIdeviceRuntimes(): array
+            {
+                return [];
+            }
 
-            return (new PackageValidator())->validate($parser);
+            public function getPackageProfile(): string
+            {
+                return 'legacy-v2';
+            }
+
+            public function getArchiveEntries(): array
+            {
+                return [];
+            }
         };
 
-        $missingNavigation = $validate('', []);
-        expect($missingNavigation['valid'])->toBeFalse();
-        expect(array_column($missingNavigation['errors'], 'code'))->toBe(['missing_nav_structures']);
-
-        // Empty is allowed by the DTD; a prefixed element counts too.
-        expect($validate('<odeNavStructures/>', [])['valid'])->toBeTrue();
-        expect($validate('<x:odeNavStructures xmlns:x="u"></x:odeNavStructures>', [])['valid'])->toBeTrue();
-        // An element whose name only starts the same way does not.
-        expect($validate('<odeNavStructuresExtra/>', [])['valid'])->toBeFalse();
-
-        $noPageId = $validate('<odeNavStructures/>', [['id' => '', 'title' => 'Anonymous', 'parentId' => '']]);
-        expect($noPageId['valid'])->toBeFalse();
-        expect(array_column($noPageId['errors'], 'code'))->toBe(['missing_page_id']);
+        $result = (new PackageValidator())->validate($parser);
+        expect($result['valid'])->toBeTrue();
+        expect(array_column($result['warnings'], 'code'))->toContain('missing_page_id');
     }
 );

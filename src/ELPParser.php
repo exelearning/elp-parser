@@ -58,6 +58,11 @@ class ELPParser implements JsonSerializable
     protected string $contentFormat = '';
     protected string $contentFile = '';
     protected ?string $contentSchemaVersion = null;
+
+    /**
+     * Whether the content.xml root has an <odeNavStructures> element (always true for legacy projects).
+     */
+    protected bool $navigationStructure = true;
     protected ?string $exeVersion = null;
 
     /** @var array<int, string> */
@@ -441,6 +446,7 @@ class ELPParser implements JsonSerializable
                 normalizeIdeviceState: $this->options->normalizeIdeviceState,
                 decoderRegistry: $this->options->ideviceDecoders
             ))->parse($xml);
+            $this->navigationStructure = ($parsed['hasNavigationStructure'] ?? true) === true;
             $this->contentSchemaVersion = is_string($parsed['schemaVersion'] ?? null)
                 ? $parsed['schemaVersion']
                 : null;
@@ -830,6 +836,17 @@ class ELPParser implements JsonSerializable
         return $this->version >= 3
             ? $prefix . '-v' . $this->version
             : $prefix . '-modern';
+    }
+
+    /**
+     * Whether content.xml has the <odeNavStructures> element the DTD requires (it may be empty).
+     * Legacy contentv3.xml projects have no such element and always return true.
+     *
+     * @return bool
+     */
+    public function hasNavigationStructure(): bool
+    {
+        return $this->navigationStructure;
     }
 
     /**

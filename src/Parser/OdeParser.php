@@ -81,6 +81,7 @@ class OdeParser
             'exeVersion' => $resources['exe_version']
                 ?? ($resources['eXeVersion'] ?? ($properties['pp_exelearning_version'] ?? null)),
             'pages' => $pages,
+            'hasNavigationStructure' => $this->xpath($xml, './x:odeNavStructures') !== [],
             'strings' => $this->collectStrings($pages),
         ];
     }
