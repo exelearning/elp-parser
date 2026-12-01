@@ -116,10 +116,6 @@
     <a href="packages/Exelearning.html" class="">Exelearning</a>
 </h4>
 
-                                    <h4 class="phpdocumentor-sidebar__root-namespace">
-    <a href="packages/Application.html" class="">Application</a>
-</h4>
-
                         </section>
             
     <section class="phpdocumentor-sidebar__category -reports">
@@ -241,6 +237,14 @@
 <dd>Report internal exe-node links that target missing pages.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Validation-PackageValidator.html#method_validateNavigation">validateNavigation()</a>
+    <span>
+                                &nbsp;: void    </span>
+</dt>
+<dd>Require &lt;odeNavStructures&gt; in a content.xml project: the DTD and eXeLearning&#039;s validator require
+it, even when it is empty.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Validation-PackageValidator.html#method_validateOrdersAndRelationships">validateOrdersAndRelationships()</a>
     <span>
                                 &nbsp;: void    </span>
@@ -340,7 +344,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">106</span>
+    <span class="phpdocumentor-element-found-in__line">127</span>
 
     </aside>
 
@@ -405,7 +409,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">68</span>
+    <span class="phpdocumentor-element-found-in__line">89</span>
 
     </aside>
 
@@ -470,7 +474,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">304</span>
+    <span class="phpdocumentor-element-found-in__line">332</span>
 
     </aside>
 
@@ -526,7 +530,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">327</span>
+    <span class="phpdocumentor-element-found-in__line">355</span>
 
     </aside>
 
@@ -582,7 +586,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">285</span>
+    <span class="phpdocumentor-element-found-in__line">313</span>
 
     </aside>
 
@@ -630,6 +634,63 @@
             -private
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_validateNavigation">
+        validateNavigation()
+        <a href="classes/Exelearning-Validation-PackageValidator.html#method_validateNavigation" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">69</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Require &lt;odeNavStructures&gt; in a content.xml project: the DTD and eXeLearning&#039;s validator require
+it, even when it is empty.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">validateNavigation</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type"><a href="classes/Exelearning-ELPParser.html"><abbr title="\Exelearning\ELPParser">ELPParser</abbr></a>&nbsp;</span><span class="phpdocumentor-signature__argument__name">$parser</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">array&lt;int, array&lt;string, mixed&gt;&gt;&nbsp;</span><span class="phpdocumentor-signature__argument__reference-operator">&amp;</span><span class="phpdocumentor-signature__argument__name">$errors</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$parser</span>
+                : <span class="phpdocumentor-argument-list__argument__type"><a href="classes/Exelearning-ELPParser.html"><abbr title="\Exelearning\ELPParser">ELPParser</abbr></a></span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Parsed project.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$errors</span>
+                : <span class="phpdocumentor-argument-list__argument__type">array&lt;int, array&lt;string, mixed&gt;&gt;</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Validation errors.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+    
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_validateOrdersAndRelationships">
         validateOrdersAndRelationships()
         <a href="classes/Exelearning-Validation-PackageValidator.html#method_validateOrdersAndRelationships" class="headerlink"><i class="fas fa-link"></i></a>
@@ -638,7 +699,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">197</span>
+    <span class="phpdocumentor-element-found-in__line">225</span>
 
     </aside>
 
@@ -703,7 +764,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">356</span>
+    <span class="phpdocumentor-element-found-in__line">384</span>
 
     </aside>
 
@@ -759,7 +820,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Validation/PackageValidator.php"><a href="files/src-validation-packagevalidator.html"><abbr title="src/Validation/PackageValidator.php">PackageValidator.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">138</span>
+    <span class="phpdocumentor-element-found-in__line">159</span>
 
     </aside>
 
@@ -838,6 +899,7 @@
                                             <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validateIdeviceRuntimes">validateIdeviceRuntimes()</a></li>
                                             <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validateIdeviceState">validateIdeviceState()</a></li>
                                             <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validateInternalLinks">validateInternalLinks()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validateNavigation">validateNavigation()</a></li>
                                             <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validateOrdersAndRelationships">validateOrdersAndRelationships()</a></li>
                                             <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validatePackageBaseline">validatePackageBaseline()</a></li>
                                             <li class=""><a href="classes/Exelearning-Validation-PackageValidator.html#method_validatePageHierarchy">validatePageHierarchy()</a></li>

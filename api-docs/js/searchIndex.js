@@ -511,6 +511,11 @@ Search.appendIndex(
             "summary": "Get\u0020a\u0020compatibility\u0020profile\u0020for\u0020the\u0020parsed\u0020package.",
             "url": "classes/Exelearning-ELPParser.html#method_getPackageProfile"
         },                {
+            "fqsen": "\\Exelearning\\ELPParser\u003A\u003AhasNavigationStructure\u0028\u0029",
+            "name": "hasNavigationStructure",
+            "summary": "Whether\u0020content.xml\u0020has\u0020the\u0020\u003CodeNavStructures\u003E\u0020element\u0020the\u0020DTD\u0020requires\u0020\u0028it\u0020may\u0020be\u0020empty\u0029.",
+            "url": "classes/Exelearning-ELPParser.html#method_hasNavigationStructure"
+        },                {
             "fqsen": "\\Exelearning\\ELPParser\u003A\u003AisLegacyFormat\u0028\u0029",
             "name": "isLegacyFormat",
             "summary": "Determine\u0020whether\u0020the\u0020project\u0020uses\u0020the\u0020legacy\u0020contentv3\u0020format.",
@@ -895,6 +900,11 @@ Search.appendIndex(
             "name": "contentSchemaVersion",
             "summary": "",
             "url": "classes/Exelearning-ELPParser.html#property_contentSchemaVersion"
+        },                {
+            "fqsen": "\\Exelearning\\ELPParser\u003A\u003A\u0024navigationStructure",
+            "name": "navigationStructure",
+            "summary": "Whether\u0020the\u0020content.xml\u0020root\u0020has\u0020an\u0020\u003CodeNavStructures\u003E\u0020element\u0020\u0028always\u0020true\u0020for\u0020legacy\u0020projects\u0029.",
+            "url": "classes/Exelearning-ELPParser.html#property_navigationStructure"
         },                {
             "fqsen": "\\Exelearning\\ELPParser\u003A\u003A\u0024exeVersion",
             "name": "exeVersion",
@@ -1478,8 +1488,23 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AextractDataGame\u0028\u0029",
             "name": "extractDataGame",
-            "summary": "Extract\u0020URI\u002Dencoded\u0020DataGame\u0020state\u0020from\u0020htmlView.",
+            "summary": "Extract\u0020DataGame\u0020state\u0020from\u0020htmlView\u003A\u0020plain,\u0020XOR\u002Dobfuscated\u0020or\u0020URI\u002Dencoded\u0020JSON\u0020\u0028see\u0020decodeDataGame\u0029.",
             "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_extractDataGame"
+        },                {
+            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AdecodeDataGame\u0028\u0029",
+            "name": "decodeDataGame",
+            "summary": "Decode\u0020a\u0020DataGame\u0020payload\u0020in\u0020the\u0020forms\u0020eXeLearning\u0020writes,\u0020most\u0020specific\u0020first.",
+            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_decodeDataGame"
+        },                {
+            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AdecryptDataGame\u0028\u0029",
+            "name": "decryptDataGame",
+            "summary": "Undo\u0020eXeLearning\u0027s\u0020DataGame\u0020obfuscation\u003A\u0020legacy\u0020JavaScript\u0020unescape\u0028\u0029\u0020\u0028\u0025XX\u0020and\u0020\u0025uXXXX\u0029,\u0020then\u0020XOR\n146\u0020on\u0020every\u0020UTF\u002D16\u0020code\u0020unit.",
+            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_decryptDataGame"
+        },                {
+            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003Autf8\u0028\u0029",
+            "name": "utf8",
+            "summary": "Encode\u0020one\u0020Unicode\u0020code\u0020point\u0020as\u0020UTF\u002D8.",
+            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_utf8"
         },                {
             "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AextractEmbeddedJson\u0028\u0029",
             "name": "extractEmbeddedJson",
@@ -1890,6 +1915,11 @@ Search.appendIndex(
             "name": "validate",
             "summary": "Validate\u0020a\u0020parsed\u0020project.",
             "url": "classes/Exelearning-Validation-PackageValidator.html#method_validate"
+        },                {
+            "fqsen": "\\Exelearning\\Validation\\PackageValidator\u003A\u003AvalidateNavigation\u0028\u0029",
+            "name": "validateNavigation",
+            "summary": "Require\u0020\u003CodeNavStructures\u003E\u0020in\u0020a\u0020content.xml\u0020project\u003A\u0020the\u0020DTD\u0020and\u0020eXeLearning\u0027s\u0020validator\u0020require\nit,\u0020even\u0020when\u0020it\u0020is\u0020empty.",
+            "url": "classes/Exelearning-Validation-PackageValidator.html#method_validateNavigation"
         },                {
             "fqsen": "\\Exelearning\\Validation\\PackageValidator\u003A\u003AvalidateIdentifiers\u0028\u0029",
             "name": "validateIdentifiers",
