@@ -132,10 +132,10 @@ class IdeviceStateParser
         $length = strlen($payload);
         for ($i = 0; $i < $length; $i++) {
             $char = $payload[$i];
-            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && ctype_xdigit(substr($payload, $i + 2, 4))) {
+            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && preg_match('/^[0-9A-Fa-f]{4}$/', substr($payload, $i + 2, 4)) === 1) {
                 $units[] = hexdec(substr($payload, $i + 2, 4));
                 $i += 5;
-            } elseif ($char === '%' && $i + 2 < $length && ctype_xdigit(substr($payload, $i + 1, 2))) {
+            } elseif ($char === '%' && $i + 2 < $length && preg_match('/^[0-9A-Fa-f]{2}$/', substr($payload, $i + 1, 2)) === 1) {
                 $units[] = hexdec(substr($payload, $i + 1, 2));
                 $i += 2;
             } elseif (ord($char) < 0x80) {
