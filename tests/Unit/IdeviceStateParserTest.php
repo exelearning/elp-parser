@@ -154,3 +154,69 @@ it(
         ]);
     }
 );
+
+it(
+    'decodes XOR-obfuscated DataGame payloads as eXeLearning writes them (#43)',
+    function () {
+        // escape() of the JSON XOR-ed with 146 per UTF-16 code unit, as eXeLearning's helpers.encrypt
+        // writes it; the emoji is a surrogate pair.
+        $payload = '%E9%B0%E6%EB%E2%F7%D5%F3%FF%F7%B0%A8%B0%C3%E7%D7%EA%E6%B0%BE%B0%E3%E7%F7%E1%E6%FB%FD%FC%E1%D5%F3%FF%F7%B0%A8%C9%E9%B0%E3%E7%F7%EA%E6%FB%FD%FC%B0%A8%B0-%D1%F3%E2%FB%E6%F3%FE%B2%F6%F7%B2%D7%E1%E2%F3c%F3%AD%B2c%B2%u203E%B2%uD8AE%uDF99%B0%BE%B0%FD%E2%E6%FB%FD%FC%E1%B0%A8%C9%B0%DF%F3%F6%E0%FB%F6%B0%BE%B0%C0%FD%FF%F3%B0%CF%BE%B0%E1%FD%FE%E7%E6%FB%FD%FC%B0%A8%A2%EF%CF%EF';
+        $state = (new IdeviceStateParser())->parse(
+            '<div class="quext-IDevice"><div class="quext-version js-hidden">2</div>'
+                . '<div class="quext-DataGame js-hidden">' . $payload . '</div></div>',
+            ''
+        );
+
+        expect($state['decodeError'])->toBeNull();
+        expect($state['storagePattern'])->toBe(IdeviceStateParser::PATTERN_DATA_GAME);
+        expect($state['data']['typeGame'])->toBe('QuExt');
+        expect($state['data']['questionsGame'][0]['quextion'])->toBe('¿Capital de España? ñ € 🌋');
+        expect($state['data']['questionsGame'][0]['options'])->toBe(['Madrid', 'Roma']);
+    }
+);
+
+it(
+    'parses plain-JSON DataGame payloads without URI-decoding their strings (#43)',
+    function () {
+        $json = '{"cardsGame":[{"url":"{{context_path}}/content/resources/mapa%20de.png","eText":"50%22 off"}]}';
+        $state = (new IdeviceStateParser())->parse('<div class="flipcards-DataGame js-hidden">' . $json . '</div>', '');
+
+        expect($state['decodeError'])->toBeNull();
+        expect($state['data']['cardsGame'][0]['url'])->toBe('{{context_path}}/content/resources/mapa%20de.png');
+        expect($state['data']['cardsGame'][0]['eText'])->toBe('50%22 off');
+    }
+);
+
+it(
+    'does not take an arbitrary payload for an obfuscated one',
+    function () {
+        $parser = new IdeviceStateParser();
+        // Not escape() output, and not JSON in any form.
+        expect($parser->parse("<div class=\"x-DataGame\">caf\xC3\xA9</div>", '')['decodeError'])->toBeString();
+        expect($parser->parse('<div class="x-DataGame">%%%</div>', '')['decodeError'])->toBeString();
+    }
+);
+
+it(
+    'keeps reading JSON with percent-encoded quotes, JSON arrays and obfuscated text cut through an emoji',
+    function () {
+        $parser = new IdeviceStateParser();
+        expect($parser->parse('<div class="x-DataGame">{%22a%22:1}</div>', '')['data'])->toBe(['a' => 1]);
+        expect($parser->parse('<div class="x-DataGame">[{"url":"a%20b.png"}]</div>', '')['data'])
+            ->toBe([['url' => 'a%20b.png']]);
+
+        // {"q":"<lone high surrogate>"}, obfuscated: decoded, with U+FFFD in its place.
+        $obfuscate = static fn (array $units): string => implode('', array_map(
+            static fn (int $u): string => sprintf(($u ^ 146) > 0xFF ? '%%u%04X' : '%%%02X', $u ^ 146),
+            $units
+        ));
+        $units = array_merge(array_map('ord', str_split('{"q":"')), [0xD83C], array_map('ord', str_split('"}')));
+        $state = $parser->parse('<div class="x-DataGame">' . $obfuscate($units) . '</div>', '');
+        expect($state['decodeError'])->toBeNull();
+        expect($state['data']['q'])->toBe("\u{FFFD}");
+
+        // A truncated obfuscated game reports a JSON error, not a URI-decoding one.
+        $cut = $parser->parse('<div class="x-DataGame">' . $obfuscate(array_map('ord', str_split('{"q":"ab'))) . '</div>', '');
+        expect($cut['decodeError'])->not->toContain('UTF-8');
+    }
+);
