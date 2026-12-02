@@ -6,6 +6,13 @@ This project follows Semantic Versioning for its public API.
 
 See the current pull requests and GitHub release notes for changes not yet published.
 
+## 1.1.1 - 2026-12-02
+
+### Fixed
+
+- The class could not be loaded on macOS and Windows: `src/ELPParser.php` and `src/ElpParser.php` differed only in case (#42).
+- DataGame state of XOR-obfuscated games (quick-questions, guess, crossword, sort and about 15 more) is decoded as eXeLearning writes it instead of being reported as `invalid_idevice_state`, and plain-JSON games keep their strings intact (#43).
+
 ### Added
 
 - `ELPParser::hasNavigationStructure()`: whether `content.xml` has the `<odeNavStructures>` element (#44).
