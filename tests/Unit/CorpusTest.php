@@ -120,8 +120,6 @@ const CORPUS_OWN_FINDINGS = ['missing_idevice_runtime', 'missing_v4_baseline_fil
 /** Where elp-parser's verdict differs from eXeLearning's on purpose: a broken reference or parent is an error. */
 const CORPUS_STRICTER = ['edge/missing-resource', 'edge/orphan-parent'];
 
-/** eXeLearning opens these and elp-parser does not yet (#45). */
-const CORPUS_NOT_OPENED_YET = ['edge/wrapped-in-folder', 'edge/nested-package'];
 
 it(
     'opens every package eXeLearning opens, and agrees on its structure and resources',
@@ -134,7 +132,7 @@ it(
         $checked = 0;
         foreach ($index['cases'] as $case) {
             $expected = $case['expected'];
-            if ($expected['fingerprint'] === null || in_array($case['id'], CORPUS_NOT_OPENED_YET, true)) {
+            if ($expected['fingerprint'] === null) {
                 continue;
             }
 
@@ -174,9 +172,6 @@ it(
                 expect(static fn () => ELPParser::fromFile($path))->toThrow(CORPUS_EXCEPTIONS[$unreadable[0]]);
                 continue;
             }
-            if (in_array($case['id'], CORPUS_NOT_OPENED_YET, true)) {
-                continue;
-            }
 
             $result = ELPParser::fromFile(corpusFile($case['file']))->validateResult();
             $valid = in_array($case['id'], CORPUS_STRICTER, true) ? false : $expected['valid'];
@@ -201,22 +196,22 @@ it(
 );
 
 it(
-    'refuses, for now, the packages eXeLearning opens wrapped in a folder or nested in a ZIP (#45)',
+    'opens the packages eXeLearning opens wrapped in a folder or nested in a ZIP (#45)',
     function () {
-        if (corpusIndex() === null) {
+        $index = corpusIndex();
+        if ($index === null) {
             $this->markTestSkipped('ELPX_TEST_CORPUS is not set');
         }
 
-        $index = corpusIndex();
+        // Every id this suite names exists, so a renamed case cannot drop out of CORPUS_STRICTER unseen.
         foreach (CORPUS_STRICTER as $id) {
             corpusCase($index, $id);
         }
-        foreach (CORPUS_NOT_OPENED_YET as $id) {
+        foreach (['edge/wrapped-in-folder', 'edge/nested-package'] as $id) {
             $case = corpusCase($index, $id);
-            expect($case['expected']['opens'])->toBeTrue();
-            // When #45 is fixed this fails: move the ids out of CORPUS_NOT_OPENED_YET.
-            $path = corpusFile($case['file']);
-            expect(static fn () => ELPParser::fromFile($path))->toThrow(UnsupportedFormatException::class);
+            $parser = ELPParser::fromFile(corpusFile($case['file']));
+            expect([$id, count($parser->getPages()), $parser->getOrphanAssets()])
+                ->toBe([$id, $case['expected']['pages'], $case['expected']['resources']['unused']]);
         }
     }
 );

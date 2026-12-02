@@ -47,7 +47,8 @@ final class ProjectInspector
     public function inspect(): array
     {
         $entries = $this->archiveReader->inspect();
-        $extension = strtolower(pathinfo($this->filePath, PATHINFO_EXTENSION));
+        $extension = $this->archiveReader->nestedExtension()
+            ?? strtolower(pathinfo($this->filePath, PATHINFO_EXTENSION));
         $hasRootDtd = in_array('content.dtd', $entries, true);
 
         if (in_array('contentv3.xml', $entries, true)) {

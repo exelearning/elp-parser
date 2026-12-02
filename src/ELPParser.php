@@ -412,6 +412,8 @@ class ELPParser implements JsonSerializable
     protected function parse(): void
     {
         $this->archiveEntries = $this->archiveReader->inspect();
+        // A package nested in a ZIP is what is read: its own extension drives the format heuristics.
+        $this->sourceExtension = $this->archiveReader->nestedExtension() ?? $this->sourceExtension;
         $this->hasRootDtd = in_array('content.dtd', $this->archiveEntries, true);
         $this->resourceLayout = $this->detectResourceLayout($this->archiveEntries);
         $this->resourceProfile = $this->detectResourceProfile($this->archiveEntries);
