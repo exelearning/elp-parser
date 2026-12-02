@@ -34,7 +34,7 @@ As in eXeLearning's importer, when there is no `content.xml` or `contentv3.xml` 
 - if every entry lives under one folder (GitHub's "Download ZIP", a folder compressed with macOS Finder), the folder is stripped from every name; `__MACOSX/` and `._*` entries are ignored;
 - if the ZIP holds exactly one `.elp`/`.elpx` at its root, that package is copied to a temporary file, under the same limits and safety checks, and read instead. This happens one level down at most, and a ZIP with several packages is refused with `UnsupportedFormatException`.
 
-`getArchiveEntries()`, `getEntryContents()`, `extract()` and the archive hash all refer to the package itself, not to the ZIP around it.
+`getArchiveEntries()`, `getEntryContents()` and `extract()` refer to the package itself, not to the ZIP around it. So do the archive hash and the source extension of a nested package; a package wrapped in a folder has no file of its own, so its hash is the ZIP's.
 
 ## Resources
 

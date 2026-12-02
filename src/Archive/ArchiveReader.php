@@ -42,6 +42,9 @@ class ArchiveReader
     /** Temporary copy of a package nested in this ZIP, read instead of it. */
     private ?string $nestedFile = null;
 
+    /** Extension of the nested package (elp or elpx), lower case. */
+    private ?string $nestedExtension = null;
+
     /**
      * @param string        $filePath Project archive path.
      * @param ArchiveLimits $limits   Resource limits.
@@ -144,11 +147,25 @@ class ArchiveReader
             throw new InvalidArchiveException('Unable to create a temporary file for the nested package.');
         }
         $this->nestedFile = $nested;
+        $this->nestedExtension = strtolower(pathinfo($packages[0], PATHINFO_EXTENSION));
         $this->extractEntry($packages[0], $nested);
         $this->filePath = $nested;
         $this->prefix = '';
 
         return $this->resolveLayout();
+    }
+
+    /**
+     * The extension of the package nested in the ZIP and read in its place (elp or elpx), or null when the
+     * archive is the package itself.
+     *
+     * @return string|null
+     */
+    public function nestedExtension(): ?string
+    {
+        $this->inspect();
+
+        return $this->nestedExtension;
     }
 
     /**

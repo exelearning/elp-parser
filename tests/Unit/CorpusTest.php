@@ -203,6 +203,10 @@ it(
             $this->markTestSkipped('ELPX_TEST_CORPUS is not set');
         }
 
+        // Every id this suite names exists, so a renamed case cannot drop out of CORPUS_STRICTER unseen.
+        foreach (CORPUS_STRICTER as $id) {
+            corpusCase($index, $id);
+        }
         foreach (['edge/wrapped-in-folder', 'edge/nested-package'] as $id) {
             $case = corpusCase($index, $id);
             $parser = ELPParser::fromFile(corpusFile($case['file']));

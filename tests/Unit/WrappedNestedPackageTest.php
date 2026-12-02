@@ -119,6 +119,11 @@ it(
 
         expect(ELPParser::fromContents((string) file_get_contents($outer), 'zip')->getTitle())->toBe('Wrapped');
 
+        // The nested package's own extension drives the format heuristics, not the ZIP's.
+        expect(ELPParser::fromFile($outer)->getSourceExtension())->toBe('elpx');
+        expect(ELPParser::inspect($outer)['sourceExtension'])->toBe('elpx');
+        expect(ELPParser::fromFile($outerWrapped)->getSourceExtension())->toBe('elp');
+
         foreach ([$inner, $outer, $innerWrapped, $outerWrapped] as $path) {
             unlink($path);
         }
