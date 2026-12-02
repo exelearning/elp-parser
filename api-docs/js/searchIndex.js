@@ -46,10 +46,40 @@ Search.appendIndex(
             "summary": "",
             "url": "classes/Exelearning-Archive-ArchiveReader.html#method___construct"
         },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003A__destruct\u0028\u0029",
+            "name": "__destruct",
+            "summary": "Remove\u0020the\u0020temporary\u0020copy\u0020of\u0020a\u0020nested\u0020package.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#method___destruct"
+        },                {
             "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003Ainspect\u0028\u0029",
             "name": "inspect",
             "summary": "Validate\u0020the\u0020archive\u0020and\u0020return\u0020its\u0020entry\u0020names.",
             "url": "classes/Exelearning-Archive-ArchiveReader.html#method_inspect"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003AresolveLayout\u0028\u0029",
+            "name": "resolveLayout",
+            "summary": "Find\u0020where\u0020the\u0020package\u0020is\u0020in\u0020the\u0020archive\u003A\u0020at\u0020its\u0020root,\u0020under\u0020one\u0020folder\u0020or\u0020nested\u0020in\u0020it.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#method_resolveLayout"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003A\u0024nestedExtension",
+            "name": "nestedExtension",
+            "summary": "Extension\u0020of\u0020the\u0020nested\u0020package\u0020\u0028elp\u0020or\u0020elpx\u0029,\u0020lower\u0020case.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#property_nestedExtension"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003AisOsMetadata\u0028\u0029",
+            "name": "isOsMetadata",
+            "summary": "Files\u0020operating\u0020systems\u0020add\u0020when\u0020they\u0020compress\u0020a\u0020folder\u003A\u0020macOS\u0027s\u0020__MACOSX\/\u0020and\u0020._\u0020AppleDouble\u0020files.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#method_isOsMetadata"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003AarchiveName\u0028\u0029",
+            "name": "archiveName",
+            "summary": "The\u0020name\u0020of\u0020a\u0020package\u0020entry\u0020in\u0020the\u0020archive.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#method_archiveName"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003AinspectArchive\u0028\u0029",
+            "name": "inspectArchive",
+            "summary": "Validate\u0020the\u0020archive\u0020itself\u0020and\u0020return\u0020its\u0020raw\u0020entry\u0020names.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#method_inspectArchive"
         },                {
             "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003AreadEntry\u0028\u0029",
             "name": "readEntry",
@@ -130,6 +160,21 @@ Search.appendIndex(
             "name": "ZIP_OPSYS_UNIX",
             "summary": "",
             "url": "classes/Exelearning-Archive-ArchiveReader.html#constant_ZIP_OPSYS_UNIX"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003A\u0024prefix",
+            "name": "prefix",
+            "summary": "Folder\u0020every\u0020entry\u0020lives\u0020under\u0020\u0028GitHub\u0020\u0022Download\u0020ZIP\u0022,\u0020a\u0020compressed\u0020folder\u0029,\u0020stripped\u0020from\u0020names.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#property_prefix"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003A\u0024entries",
+            "name": "entries",
+            "summary": "Entry\u0020names\u0020as\u0020the\u0020package\u0020sees\u0020them,\u0020once\u0020the\u0020layout\u0020is\u0020resolved.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#property_entries"
+        },                {
+            "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003A\u0024nestedFile",
+            "name": "nestedFile",
+            "summary": "Temporary\u0020copy\u0020of\u0020a\u0020package\u0020nested\u0020in\u0020this\u0020ZIP,\u0020read\u0020instead\u0020of\u0020it.",
+            "url": "classes/Exelearning-Archive-ArchiveReader.html#property_nestedFile"
         },                {
             "fqsen": "\\Exelearning\\Archive\\ArchiveReader\u003A\u003A\u0024filePath",
             "name": "filePath",

@@ -161,7 +161,7 @@
         <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">31</span>
+    <span class="phpdocumentor-element-found-in__line">32</span>
 
     </aside>
 
@@ -244,6 +244,13 @@
 </h4>
 <dl class="phpdocumentor-table-of-contents">
             <dt class="phpdocumentor-table-of-contents__entry -property -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#property_entries">$entries</a>
+    <span>
+                        &nbsp;: array&lt;string|int, mixed&gt;|null            </span>
+</dt>
+<dd>Entry names as the package sees them, once the layout is resolved.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -property -private">
     <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#property_filePath">$filePath</a>
     <span>
                         &nbsp;: string            </span>
@@ -254,6 +261,27 @@
     <span>
                         &nbsp;: <a href="classes/Exelearning-Archive-ArchiveLimits.html"><abbr title="\Exelearning\Archive\ArchiveLimits">ArchiveLimits</abbr></a>            </span>
 </dt>
+
+            <dt class="phpdocumentor-table-of-contents__entry -property -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#property_nestedExtension">$nestedExtension</a>
+    <span>
+                        &nbsp;: string|null            </span>
+</dt>
+<dd>Extension of the nested package (elp or elpx), lower case.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -property -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#property_nestedFile">$nestedFile</a>
+    <span>
+                        &nbsp;: string|null            </span>
+</dt>
+<dd>Temporary copy of a package nested in this ZIP, read instead of it.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -property -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#property_prefix">$prefix</a>
+    <span>
+                        &nbsp;: string            </span>
+</dt>
+<dd>Folder every entry lives under (GitHub &quot;Download ZIP&quot;, a compressed folder), stripped from names.</dd>
 
     </dl>
 
@@ -268,6 +296,13 @@
     <span>
                                 &nbsp;: mixed    </span>
 </dt>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method___destruct">__destruct()</a>
+    <span>
+                                &nbsp;: mixed    </span>
+</dt>
+<dd>Remove the temporary copy of a nested package.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_copyEntryToStream">copyEntryToStream()</a>
@@ -319,11 +354,26 @@
 <dd>Validate the archive and return its entry names.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -public">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_nestedExtension">nestedExtension()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The extension of the package nested in the ZIP and read in its place (elp or elpx), or null when the
+archive is the package itself.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -public">
     <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_readEntry">readEntry()</a>
     <span>
                                 &nbsp;: string    </span>
 </dt>
 <dd>Read one archive entry with a hard byte limit.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_archiveName">archiveName()</a>
+    <span>
+                                &nbsp;: string    </span>
+</dt>
+<dd>The name of a package entry in the archive.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_assertHashAlgorithm">assertHashAlgorithm()</a>
@@ -354,6 +404,20 @@
 <dd>Create or validate a directory inside the extraction root.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_inspectArchive">inspectArchive()</a>
+    <span>
+                                &nbsp;: array&lt;int, string&gt;    </span>
+</dt>
+<dd>Validate the archive itself and return its raw entry names.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_isOsMetadata">isOsMetadata()</a>
+    <span>
+                                &nbsp;: bool    </span>
+</dt>
+<dd>Files operating systems add when they compress a folder: macOS&#039;s __MACOSX/ and ._ AppleDouble files.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_isPathWithinRoot">isPathWithinRoot()</a>
     <span>
                                 &nbsp;: bool    </span>
@@ -373,6 +437,13 @@
                                 &nbsp;: string    </span>
 </dt>
 <dd>Read a stream without allowing it to exceed a byte limit.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_resolveLayout">resolveLayout()</a>
+    <span>
+                                &nbsp;: array&lt;int, string&gt;    </span>
+</dt>
+<dd>Find where the package is in the archive: at its root, under one folder or nested in it.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Archive-ArchiveReader.html#method_writeAll">writeAll()</a>
@@ -402,7 +473,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">33</span>
+    <span class="phpdocumentor-element-found-in__line">34</span>
 
     </aside>
 
@@ -438,6 +509,44 @@
             -private
                                                                     "
 >
+    <h4 class="phpdocumentor-element__name" id="property_entries">
+        $entries
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#property_entries" class="headerlink"><i class="fas fa-link"></i></a>
+
+        <span class="phpdocumentor-element__modifiers">
+                                            </span>
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">40</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Entry names as the package sees them, once the layout is resolved.</p>
+
+    
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+        <span class="phpdocumentor-signature__visibility">private</span>
+            <span class="phpdocumentor-signature__type">array&lt;string|int, mixed&gt;|null</span>
+    <span class="phpdocumentor-signature__name">$entries</span>
+     = <span class="phpdocumentor-signature__default-value">null</span></code>
+
+    
+    
+    
+
+        
+        
+
+</article>
+                    <article
+        class="
+            phpdocumentor-element
+            -property
+            -private
+                                                                    "
+>
     <h4 class="phpdocumentor-element__name" id="property_filePath">
         $filePath
         <a href="classes/Exelearning-Archive-ArchiveReader.html#property_filePath" class="headerlink"><i class="fas fa-link"></i></a>
@@ -448,7 +557,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">40</span>
+    <span class="phpdocumentor-element-found-in__line">53</span>
 
     </aside>
 
@@ -485,7 +594,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">41</span>
+    <span class="phpdocumentor-element-found-in__line">54</span>
 
     </aside>
 
@@ -496,6 +605,120 @@
             <span class="phpdocumentor-signature__type"><a href="classes/Exelearning-Archive-ArchiveLimits.html"><abbr title="\Exelearning\Archive\ArchiveLimits">ArchiveLimits</abbr></a></span>
     <span class="phpdocumentor-signature__name">$limits</span>
     </code>
+
+    
+    
+    
+
+        
+        
+
+</article>
+                    <article
+        class="
+            phpdocumentor-element
+            -property
+            -private
+                                                                    "
+>
+    <h4 class="phpdocumentor-element__name" id="property_nestedExtension">
+        $nestedExtension
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#property_nestedExtension" class="headerlink"><i class="fas fa-link"></i></a>
+
+        <span class="phpdocumentor-element__modifiers">
+                                            </span>
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">46</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Extension of the nested package (elp or elpx), lower case.</p>
+
+    
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+        <span class="phpdocumentor-signature__visibility">private</span>
+            <span class="phpdocumentor-signature__type">string|null</span>
+    <span class="phpdocumentor-signature__name">$nestedExtension</span>
+     = <span class="phpdocumentor-signature__default-value">null</span></code>
+
+    
+    
+    
+
+        
+        
+
+</article>
+                    <article
+        class="
+            phpdocumentor-element
+            -property
+            -private
+                                                                    "
+>
+    <h4 class="phpdocumentor-element__name" id="property_nestedFile">
+        $nestedFile
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#property_nestedFile" class="headerlink"><i class="fas fa-link"></i></a>
+
+        <span class="phpdocumentor-element__modifiers">
+                                            </span>
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">43</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Temporary copy of a package nested in this ZIP, read instead of it.</p>
+
+    
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+        <span class="phpdocumentor-signature__visibility">private</span>
+            <span class="phpdocumentor-signature__type">string|null</span>
+    <span class="phpdocumentor-signature__name">$nestedFile</span>
+     = <span class="phpdocumentor-signature__default-value">null</span></code>
+
+    
+    
+    
+
+        
+        
+
+</article>
+                    <article
+        class="
+            phpdocumentor-element
+            -property
+            -private
+                                                                    "
+>
+    <h4 class="phpdocumentor-element__name" id="property_prefix">
+        $prefix
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#property_prefix" class="headerlink"><i class="fas fa-link"></i></a>
+
+        <span class="phpdocumentor-element__modifiers">
+                                            </span>
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">37</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Folder every entry lives under (GitHub &quot;Download ZIP&quot;, a compressed folder), stripped from names.</p>
+
+    
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+        <span class="phpdocumentor-signature__visibility">private</span>
+            <span class="phpdocumentor-signature__type">string</span>
+    <span class="phpdocumentor-signature__name">$prefix</span>
+     = <span class="phpdocumentor-signature__default-value">&#039;&#039;</span></code>
 
     
     
@@ -527,7 +750,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">39</span>
+    <span class="phpdocumentor-element-found-in__line">52</span>
 
     </aside>
 
@@ -574,6 +797,41 @@
             -public
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method___destruct">
+        __destruct()
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#method___destruct" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">61</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Remove the temporary copy of a nested package.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">__destruct</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">mixed</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+    
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_copyEntryToStream">
         copyEntryToStream()
         <a href="classes/Exelearning-Archive-ArchiveReader.html#method_copyEntryToStream" class="headerlink"><i class="fas fa-link"></i></a>
@@ -582,7 +840,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">268</span>
+    <span class="phpdocumentor-element-found-in__line">424</span>
 
     </aside>
 
@@ -655,7 +913,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">387</span>
+    <span class="phpdocumentor-element-found-in__line">544</span>
 
     </aside>
 
@@ -702,7 +960,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">349</span>
+    <span class="phpdocumentor-element-found-in__line">506</span>
 
     </aside>
 
@@ -767,7 +1025,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">248</span>
+    <span class="phpdocumentor-element-found-in__line">403</span>
 
     </aside>
 
@@ -818,7 +1076,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">158</span>
+    <span class="phpdocumentor-element-found-in__line">311</span>
 
     </aside>
 
@@ -869,7 +1127,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">178</span>
+    <span class="phpdocumentor-element-found-in__line">332</span>
 
     </aside>
 
@@ -929,7 +1187,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">50</span>
+    <span class="phpdocumentor-element-found-in__line">78</span>
 
     </aside>
 
@@ -942,7 +1200,12 @@
     <div class="phpdocumentor-label-line">
         </div>
     
-    
+        <section class="phpdocumentor-description"><p>Packages are found the way eXeLearning finds them: when there is no content.xml or contentv3.xml at
+the root, a single top-level folder is stripped from every name (macOS __MACOSX/ and ._* entries are
+ignored), and a ZIP whose only package is one .elp/.elpx at its root is read in its place, one level
+down at most.</p>
+</section>
+
     
     
 
@@ -960,6 +1223,46 @@
             -public
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_nestedExtension">
+        nestedExtension()
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#method_nestedExtension" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">164</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The extension of the package nested in the ZIP and read in its place (elp or elpx), or null when the
+archive is the package itself.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">public</span>
+                    <span class="phpdocumentor-signature__name">nestedExtension</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -public
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_readEntry">
         readEntry()
         <a href="classes/Exelearning-Archive-ArchiveReader.html#method_readEntry" class="headerlink"><i class="fas fa-link"></i></a>
@@ -968,7 +1271,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">120</span>
+    <span class="phpdocumentor-element-found-in__line">272</span>
 
     </aside>
 
@@ -1020,6 +1323,57 @@
             -private
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_archiveName">
+        archiveName()
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#method_archiveName" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">190</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The name of a package entry in the archive.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">archiveName</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$entryName</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$entryName</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Entry name as the package sees it.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_assertHashAlgorithm">
         assertHashAlgorithm()
         <a href="classes/Exelearning-Archive-ArchiveReader.html#method_assertHashAlgorithm" class="headerlink"><i class="fas fa-link"></i></a>
@@ -1028,7 +1382,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">489</span>
+    <span class="phpdocumentor-element-found-in__line">655</span>
 
     </aside>
 
@@ -1075,7 +1429,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">551</span>
+    <span class="phpdocumentor-element-found-in__line">717</span>
 
     </aside>
 
@@ -1140,7 +1494,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">524</span>
+    <span class="phpdocumentor-element-found-in__line">690</span>
 
     </aside>
 
@@ -1187,7 +1541,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">612</span>
+    <span class="phpdocumentor-element-found-in__line">778</span>
 
     </aside>
 
@@ -1235,6 +1589,96 @@
             -private
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_inspectArchive">
+        inspectArchive()
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#method_inspectArchive" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">202</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Validate the archive itself and return its raw entry names.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">inspectArchive</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_isOsMetadata">
+        isOsMetadata()
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#method_isOsMetadata" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">178</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Files operating systems add when they compress a folder: macOS&#039;s __MACOSX/ and ._ AppleDouble files.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">isOsMetadata</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$name</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">bool</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$name</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Entry name.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">bool</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_isPathWithinRoot">
         isPathWithinRoot()
         <a href="classes/Exelearning-Archive-ArchiveReader.html#method_isPathWithinRoot" class="headerlink"><i class="fas fa-link"></i></a>
@@ -1243,7 +1687,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">632</span>
+    <span class="phpdocumentor-element-found-in__line">798</span>
 
     </aside>
 
@@ -1303,7 +1747,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">503</span>
+    <span class="phpdocumentor-element-found-in__line">669</span>
 
     </aside>
 
@@ -1342,7 +1786,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">579</span>
+    <span class="phpdocumentor-element-found-in__line">745</span>
 
     </aside>
 
@@ -1403,6 +1847,45 @@
             -private
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_resolveLayout">
+        resolveLayout()
+        <a href="classes/Exelearning-Archive-ArchiveReader.html#method_resolveLayout" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">99</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Find where the package is in the archive: at its root, under one folder or nested in it.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">resolveLayout</span><span>(</span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+    
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_writeAll">
         writeAll()
         <a href="classes/Exelearning-Archive-ArchiveReader.html#method_writeAll" class="headerlink"><i class="fas fa-link"></i></a>
@@ -1411,7 +1894,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Archive/ArchiveReader.php"><a href="files/src-archive-archivereader.html"><abbr title="src/Archive/ArchiveReader.php">ArchiveReader.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">654</span>
+    <span class="phpdocumentor-element-found-in__line">820</span>
 
     </aside>
 
@@ -1491,8 +1974,12 @@
                             <li class="phpdocumentor-on-this-page-section__title">Properties</li>
                 <li>
                     <ul class="phpdocumentor-list -clean">
+                                                    <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#property_entries">$entries</a></li>
                                                     <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#property_filePath">$filePath</a></li>
                                                     <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#property_limits">$limits</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#property_nestedExtension">$nestedExtension</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#property_nestedFile">$nestedFile</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#property_prefix">$prefix</a></li>
                                             </ul>
                 </li>
             
@@ -1500,6 +1987,7 @@
             <li>
                 <ul class="phpdocumentor-list -clean">
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method___construct">__construct()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method___destruct">__destruct()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_copyEntryToStream">copyEntryToStream()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_extract">extract()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_extractEntry">extractEntry()</a></li>
@@ -1507,14 +1995,19 @@
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_hashArchive">hashArchive()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_hashEntry">hashEntry()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_inspect">inspect()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_nestedExtension">nestedExtension()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_readEntry">readEntry()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_archiveName">archiveName()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_assertHashAlgorithm">assertHashAlgorithm()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_assertNotSymlink">assertNotSymlink()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_assertSafeEntryName">assertSafeEntryName()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_createSafeDirectory">createSafeDirectory()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_inspectArchive">inspectArchive()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_isOsMetadata">isOsMetadata()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_isPathWithinRoot">isPathWithinRoot()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_openArchive">openArchive()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_readStreamWithLimit">readStreamWithLimit()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_resolveLayout">resolveLayout()</a></li>
                                             <li class=""><a href="classes/Exelearning-Archive-ArchiveReader.html#method_writeAll">writeAll()</a></li>
                                     </ul>
             </li>
