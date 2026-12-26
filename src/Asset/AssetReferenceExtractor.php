@@ -25,9 +25,10 @@ namespace Exelearning\Asset;
  */
 class AssetReferenceExtractor
 {
-    private const ASSET_PATTERN = '/(?:\{\{context_path\}\}\/)?'
-        . '([^\s"\'<>(),]+\.(?:png|jpe?g|gif|svg|webp|bmp|mp3|wav|ogg|m4a|mp4|webm|ogv|'
-        . 'pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip)(?:[?#][^\s"\'<>(),]*)?)/iu';
+    private const EXTENSION = '\.(?:png|jpe?g|gif|svg|webp|bmp|mp3|wav|ogg|m4a|mp4|webm|ogv|'
+        . 'pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip)';
+
+    private const URL_ATTRIBUTE = '/\b(?:src|href|poster|data)\s*=\s*(?:"([^"]*+)"|\'([^\']*+)\')/iu';
 
     /** @var array<string, string> */
     private array $archiveLookup = [];
@@ -148,7 +149,7 @@ class AssetReferenceExtractor
                 }
 
                 foreach ($sources as $source) {
-                    foreach ($this->extractCandidatesFromString($source) as $candidate) {
+                    foreach ($this->extractReferencesFromString($source) as $candidate) {
                         if ($this->resolveArchivePath($candidate) !== null) {
                             continue;
                         }
@@ -207,7 +208,11 @@ class AssetReferenceExtractor
     {
         $paths = [];
 
-        foreach ($this->extractCandidatesFromString($source) as $candidate) {
+        $candidates = array_merge(
+            $this->extractCandidatesFromString($source),
+            $this->extractReferencesFromString($source)
+        );
+        foreach ($candidates as $candidate) {
             $path = $this->resolveArchivePath($candidate);
             if ($path !== null) {
                 $paths[] = $path;
@@ -230,15 +235,21 @@ class AssetReferenceExtractor
             return [];
         }
 
+        // Word by word: a single pattern takes quadratic time over a long one, such as an embedded image.
         preg_match_all(
-            self::ASSET_PATTERN,
+            '/[^\s"\'<>(),]++/u',
             html_entity_decode($source, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             $matches
         );
 
         $candidates = [];
-        foreach (($matches[1] ?? []) as $candidate) {
-            $candidate = trim((string) $candidate, " \t\n\r\0\x0B\"'");
+        foreach (($matches[0] ?? []) as $word) {
+            $pattern = '/^(?:\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
+            if (!str_contains($word, '.') || preg_match($pattern, $word, $match) !== 1) {
+                continue;
+            }
+
+            $candidate = trim($match[1], " \t\n\r\0\x0B\"'");
             if ($candidate === '' || preg_match('#^[a-z][a-z0-9+.-]*:#i', $candidate) === 1) {
                 continue;
             }
@@ -247,6 +258,53 @@ class AssetReferenceExtractor
         }
 
         return array_values(array_unique($candidates));
+    }
+
+    /**
+     * Extract the texts that can only be a reference to a package file.
+     *
+     * extractCandidatesFromString() takes any text that looks like a file name, which is right to find the
+     * files in use, but a MIME type, a download name or a line of code is not a missing file.
+     *
+     * @param string $source HTML, CSS, JSON value, or other text.
+     *
+     * @return array<int, string>
+     */
+    private function extractReferencesFromString(string $source): array
+    {
+        $source = html_entity_decode($source, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $references = [];
+
+        // A JSON value that is a path as a whole, and the attributes that hold a URL: names may have spaces.
+        if (preg_match('#^\s*(?:\{\{context_path\}\}/|content/|resources/)[^<>"\r\n]+$#', $source) === 1) {
+            $references[] = $source;
+            $source = '';
+        }
+        preg_match_all(self::URL_ATTRIBUTE, $source, $matches, PREG_SET_ORDER);
+        foreach ($matches as $match) {
+            $references[] = $match[2] ?? $match[1];
+        }
+
+        // Anywhere else (CSS, srcset), what follows {{context_path}}/ up to the first extension.
+        preg_match_all(
+            '#\{\{context_path\}\}/[^"\'<>\r\n\\\\]*?' . self::EXTENSION . '(?!\w)#iu',
+            (string) preg_replace(self::URL_ATTRIBUTE, ' ', $source),
+            $matches
+        );
+
+        $found = [];
+        foreach (array_merge($references, $matches[0]) as $reference) {
+            $path = str_replace('{{context_path}}/', '', trim($reference));
+            // Another site, or a file of the editor (/v4.0.6/files/...), is not a file of the package.
+            if (
+                preg_match('#^(?:[a-z][a-z0-9+.-]*:|/(?!(?:content|resources)/))#i', $path) !== 1
+                && preg_match('#' . self::EXTENSION . '(?:[?\#].*)?$#isu', $path) === 1
+            ) {
+                $found[] = $path;
+            }
+        }
+
+        return array_values(array_unique($found));
     }
 
     /**

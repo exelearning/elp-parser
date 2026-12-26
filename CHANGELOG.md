@@ -6,6 +6,13 @@ This project follows Semantic Versioning for its public API.
 
 See the current pull requests and GitHub release notes for changes not yet published.
 
+### Fixed
+
+- `getMissingAssets()`, `getBrokenReferences()` and `validate()` no longer take a MIME type, a download name, a line of code or a file name inside a text for a missing file, and they give the whole name of a file with spaces. Correct packages were reported as not valid.
+- `getAssets()` finds the files with spaces or parentheses in their name.
+- An empty file (0 bytes) is refused and left in its place: opening it deleted it from the disk.
+- Packages with long texts without spaces, such as embedded images, are read in linear time: some took more than 12 seconds.
+
 ## 1.1.1 - 2026-12-02
 
 ### Fixed

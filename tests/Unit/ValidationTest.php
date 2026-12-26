@@ -13,6 +13,7 @@
 namespace Exelearning\ElpParser\Tests\Unit;
 
 use Exelearning\ELPParser;
+use Exelearning\Exception\InvalidArchiveException;
 use Exelearning\Validation\SchemaValidator;
 use RuntimeException;
 use ZipArchive;
@@ -22,7 +23,7 @@ use ZipArchive;
  *
  * @return string
  */
-function createValidationFixture(): string
+function createValidationFixture(string $html = '<img src="{{context_path}}/missing.jpg">'): string
 {
     $temporaryFile = tempnam(sys_get_temp_dir(), 'elp-validation-');
     if ($temporaryFile === false) {
@@ -63,7 +64,7 @@ function createValidationFixture(): string
               <odeIdeviceId>IDEVICE-A</odeIdeviceId>
               <odeIdeviceTypeName>text</odeIdeviceTypeName>
               <odeComponentsOrder>1</odeComponentsOrder>
-              <htmlView><![CDATA[<img src="{{context_path}}/missing.jpg">]]></htmlView>
+              <htmlView><![CDATA[HTML_VIEW]]></htmlView>
               <jsonProperties><![CDATA[{}]]></jsonProperties>
               <odeComponentsProperties></odeComponentsProperties>
             </odeComponent>
@@ -75,6 +76,7 @@ function createValidationFixture(): string
   </odeNavStructures>
 </ode>
 XML;
+    $xml = str_replace('HTML_VIEW', $html, $xml);
 
     $zip = new ZipArchive();
     if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -223,6 +225,61 @@ it(
         } finally {
             @unlink($archive);
             @unlink($dtd);
+        }
+    }
+);
+
+it(
+    'does not take for a missing file a text that only looks like one',
+    function (string $html, array $missing) {
+        $archive = createValidationFixture($html);
+
+        try {
+            expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe($missing);
+        } finally {
+            @unlink($archive);
+        }
+    }
+)->with(
+    [
+        'MIME type' => ['<p>application/vnd.openxmlformats-officedocument.wordprocessingml.document</p>', []],
+        'line of code' => ['<script>window.parent.document.title</script>', []],
+        'download name' => ['<a href="https://example.com/a" download="Worksheet.pdf">PDF</a>', []],
+        'file name in a text' => ['<p>Download plugin-1.0.zip</p>', []],
+        'file of the editor' => ['<img src="/v4.0.6/files/perm/hood.jpg">', []],
+        'name with spaces' => ['<img src="{{context_path}}/my photos/a b (1).png">', ['my photos/a b (1).png']],
+        'link to a file' => ["<a href='resources/a.pdf?x=1'>a</a>", ['resources/a.pdf?x=1']],
+        'style' => ['<p style="background:url({{context_path}}/a b.png)">x</p>', ['a b.png']],
+    ]
+);
+
+it(
+    'looks for references in a long word in a short time',
+    function () {
+        $archive = createValidationFixture('<p>' . str_repeat('A', 300000) . '.x</p>');
+
+        try {
+            $start = microtime(true);
+            expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe([]);
+            // It took more than 40 seconds with a pattern of quadratic time.
+            expect(microtime(true) - $start)->toBeLessThan(5.0);
+        } finally {
+            @unlink($archive);
+        }
+    }
+);
+
+it(
+    'refuses an empty file and leaves it where it was',
+    function () {
+        $file = (string) tempnam(sys_get_temp_dir(), 'elp-empty-');
+
+        try {
+            expect(static fn () => ELPParser::fromFile($file))->toThrow(InvalidArchiveException::class);
+            clearstatcache();
+            expect(is_file($file))->toBeTrue();
+        } finally {
+            @unlink($file);
         }
     }
 );
