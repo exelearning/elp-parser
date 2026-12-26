@@ -31,13 +31,17 @@ class AssetReferenceExtractor
     /** The extension and the end of the name: not the .doc of a MIME type nor the .jpg of a.jpg.avif. */
     private const NAME_END = self::EXTENSION . '(?!\w|[.-]\w)';
 
-    private const PATH_START = '(?:\{\{context_path\}\}/|/?(?:content|resources)/)';
+    private const PATH_START = '(?:/?\{\{context_path\}\}/|(?:\.{0,2}/)*+(?:content|resources)/(?=\S))';
+
+    /** The end of a name in a list of files, also of other types. */
+    private const LIST_ITEM = '(?:' . self::EXTENSION . '|\.(?:avif|apng|ico|html?|css|js|json|txt|vtt|srt|woff2?|ttf|otf))[\s,]';
 
     /** What comes before the value of an attribute that holds a URL, also in HTML inside JSON. */
-    private const URL_ATTRIBUTE = '/(?:\s|xlink:)(?:(?:src|href|poster)\s*=\s*|data=)\\\\*["\']$/i';
+    private const URL_ATTRIBUTE = '/(?:\s|xlink:)(?:(?:src|href|poster)\s*=\s*|data=)\\\\*["\']\s*$/i';
 
-    /** Another site, a file of the editor (/v4.0.6/files/...), or a page with a file name in its query. */
-    private const NOT_OF_PACKAGE = '#^[a-z][a-z0-9+.-]*:|^/v\d[\w.-]*/files/|^[^?\#]*\.html?[?\#]#i';
+    /** Another site, a file of the editor (/v4.0.6/files/...), or a page with a name in its query, but not a path. */
+    private const NOT_OF_PACKAGE = '#^[a-z][a-z0-9+.-]*:|^//|^/v\d[\w.-]*/files/'
+        . '|^[^?\#]*\.html?[?\#](?!.*(?:\{\{context_path\}\}|content|resources)/)#is';
 
     /** @var array<string, string> */
     private array $archiveLookup = [];
@@ -217,7 +221,7 @@ class AssetReferenceExtractor
         $this->replaceWholeNames($text, $paths);
 
         $this->eachWord(strtr($text, "\x01", "'"), function (string $word) use (&$paths): void {
-            $pattern = '/^(?:[^\/]*?\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
+            $pattern = '/^(?:\/?[^\/]*?\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
             if (preg_match($pattern, $word, $match) === 1) {
                 $paths[] = $this->resolveArchivePath($match[1]);
             }
@@ -244,7 +248,7 @@ class AssetReferenceExtractor
         $whole = trim($text);
 
         $this->eachWord($text, function (string $word, int $offset) use (&$broken, $text, $whole): void {
-            $pattern = '#^([^/]*?\{\{context_path\}\}/|(?:src|href|poster|data)=)?(.+' . self::NAME_END . '(?:[?\#].*)?)#isu';
+            $pattern = '#^(/?[^/]*?\{\{context_path\}\}/|(?:src|href|poster|data)=)?(.+' . self::NAME_END . '(?:[?\#].*)?)#isu';
             if (
                 preg_match($pattern, $word, $match) !== 1
                 || preg_match(self::NOT_OF_PACKAGE, $match[2]) === 1
@@ -254,12 +258,14 @@ class AssetReferenceExtractor
             }
 
             [, $prefix, $name] = $match;
-            $before = substr($text, max(0, $offset - 20), min(20, $offset));
+            $before = $this->textBefore($text, $offset);
             $broken[$name] = ($broken[$name] ?? false)
                 || $prefix !== ''
                 || preg_match(self::URL_ATTRIBUTE, $before) === 1
                 || (preg_match('#^' . self::PATH_START . '#', $name) === 1
-                    && ($word === $whole || preg_match('/["\'(=,]\s*$/', $before) === 1));
+                    && ($word === $whole || preg_match('/(?:["\'=]|url\()\s*$/i', $before) === 1
+                        // A comma or a parenthesis, but not in a sentence.
+                        || (preg_match('/[(,]\s*$/', $before) === 1 && preg_match('/>[^<]*$/', $before) !== 1)));
         });
 
         return $broken;
@@ -284,9 +290,14 @@ class AssetReferenceExtractor
                 if (
                     preg_match('/[\s"\'<>(),]/u', $name) !== 1
                     || preg_match('/' . self::NAME_END . '(?:[?#].*)?$/is', $name) !== 1
-                    // What follows a query is another name.
-                    || preg_match('/[?#].*[\s,]/s', $name) === 1
                 ) {
+                    return $value;
+                }
+
+                $before = $this->textBefore($source, $offset);
+                $isUrl = preg_match(self::URL_ATTRIBUTE, $before) === 1;
+                // In a list, what follows a query is another name.
+                if (!$isUrl && preg_match('/^[^?#]*+[?#][^\s,]*+[\s,]/', $name) === 1) {
                     return $value;
                 }
 
@@ -297,9 +308,7 @@ class AssetReferenceExtractor
                 }
 
                 // Not a name: several in a list, HTML, or strings joined by a script.
-                $before = substr($source, max(0, $offset - 20), min(20, $offset));
-                $isUrl = preg_match(self::URL_ATTRIBUTE, $before) === 1;
-                $several = '#.\{\{context_path\}\}|' . ($isUrl ? '' : '\.(?!\d+[\s,])\w{2,5}[\s,]|') . '[<>\r\n]|["\']\s*\+|\+\s*["\']#is';
+                $several = '#.\{\{context_path\}\}|' . ($isUrl ? '' : self::LIST_ITEM . '|') . '[<>\r\n]|["\']\s*\+|\+\s*["\']#is';
                 if (
                     preg_match($several, $name) === 1
                     || preg_match(self::NOT_OF_PACKAGE, $name) === 1
@@ -316,6 +325,21 @@ class AssetReferenceExtractor
         }
 
         return strtr($text, "\x01", "'");
+    }
+
+    /**
+     * Get the end of the text before an offset, without the indentation.
+     *
+     * @param string $text   Decoded text.
+     * @param int    $offset Offset in the text.
+     *
+     * @return string
+     */
+    private function textBefore(string $text, int $offset): string
+    {
+        $start = max(0, $offset - 200);
+
+        return rtrim(substr($text, $start, $offset - $start));
     }
 
     /**
@@ -371,7 +395,7 @@ class AssetReferenceExtractor
 
                 $decoded = rawurldecode($match[0]);
                 if (preg_match('//u', $decoded) === 1 && preg_match('/%u[0-9a-f]{4}/i', $decoded) !== 1) {
-                    return $decoded;
+                    return html_entity_decode($decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 }
 
                 // As escape() of JavaScript writes it: %F3 and %u2019.

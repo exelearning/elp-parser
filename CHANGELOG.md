@@ -15,7 +15,7 @@ See the current pull requests and GitHub release notes for changes not yet publi
 
 ### Changed
 
-- `validate()` reports `missing_asset` (error) only for certain references: a path of the package, or the value of `src`, `href`, `poster` or `data`. Any other text that looks like a file name gives `possible_missing_asset`, a warning that does not make the package invalid. `getBrokenReferences()` lists both, with a new `certain` key, and `getMissingAssets()` only the certain ones.
+- `validate()` reports `missing_asset` (error) only for certain references: a path of the package outside a sentence, or the value of `src`, `href`, `poster` or `data`. Any other text that looks like a file name gives `possible_missing_asset`, a warning that does not make the package invalid. `getBrokenReferences()` lists both, with a new `certain` key, and `getMissingAssets()` only the certain ones.
 
 ## 1.1.1 - 2026-12-02
 

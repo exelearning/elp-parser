@@ -312,6 +312,26 @@ it(
         'HTML in an address in parentheses' => ['<p>(https://x.org/?h=%3Cimg%20src%3D%22foto.png%22%3E)</p>', []],
         'encoded apostrophe' => ["<img src='{{context_path}}/l&#39;aigua.png'>", ["l'aigua.png"]],
         'escaped apostrophe' => ["<p style=\"background:url('{{context_path}}/l\\'aigua.png')\">x</p>", ["l'aigua.png"]],
+        'dots in a value' => ['{{context_path}}/Dr.Juan Perez.pdf', ['Dr.Juan Perez.pdf']],
+        'fragment with a comma' => ['<video src="{{context_path}}/my v.mp4#t=10,20">', ['my v.mp4#t=10,20']],
+        'spaces inside the quotes' => ["<img src=\"\n   gone.png\">", ['gone.png']],
+        'long indentation' => [
+            "<img srcset=\"content/a.avif 1x,\n" . str_repeat(' ', 60) . 'content/b.png 2x">',
+            ['content/b.png'],
+        ],
+        'relative folder' => ['<p style="background:url(./content/gone.png)">x</p>', ['./content/gone.png']],
+        'relative value' => ['../content/gone.png', ['../content/gone.png']],
+        'viewer' => [
+            '<iframe src="/libs/viewer.html?file={{context_path}}/gone.pdf"></iframe>',
+            ['/libs/viewer.html?file={{context_path}}/gone.pdf'],
+        ],
+        'paths in a sentence' => [
+            '<p>Files: resources/a.jpg, resources/b.jpg (resources/c.jpg)</p>',
+            [],
+            ['resources/a.jpg', 'resources/b.jpg', 'resources/c.jpg'],
+        ],
+        'sentence that starts like a path' => ['<p title="resources/ of the unit, with logo.png">x</p>', [], ['logo.png']],
+        'address without scheme' => ['<img src="//example.com/a.png">', []],
         'text of an image' => ['<img src="a.png" alt="My photo.png">', ['a.png'], ['photo.png']],
         'embedded image' => ['<img src="data:image/png;base64,AAAA/b.png"><img src="c.png">', ['c.png']],
     ]
@@ -436,6 +456,8 @@ it(
         ],
         'template of a script' => ['<script>const u = `{{context_path}}/a.png`;</script>', 'a.png'],
         'encoded apostrophe' => ["<img src='{{context_path}}/l&#39;aigua.png'>", "l'aigua.png"],
+        'fragment with a comma' => ['<video src="{{context_path}}/my v.mp4#t=10,20">', 'my v.mp4'],
+        'entity in percent-encoded HTML' => ['%3Cimg%20src%3D%22content/resources/a%20%26amp%3B%20b.png%22%3E', 'a & b.png'],
         'two paths' => ['content/resources/a.png content/resources/a.png', 'a.png'],
         'after another site' => [
             '<p style="background:url(https://x.org/a.png),url(content/resources/b.png)">x</p>',
