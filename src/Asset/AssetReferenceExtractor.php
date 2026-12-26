@@ -34,7 +34,7 @@ class AssetReferenceExtractor
     private const PATH_START = '(?:\{\{context_path\}\}/|/?(?:content|resources)/)';
 
     /** What comes before the value of an attribute that holds a URL, also in HTML inside JSON. */
-    private const URL_ATTRIBUTE = '/\s(?:src|href|poster|data)=\\\\?["\']$/i';
+    private const URL_ATTRIBUTE = '/(?:\s|xlink:)(?:(?:src|href|poster)\s*=\s*|data=)\\\\*["\']$/i';
 
     /** Another site, a file of the editor (/v4.0.6/files/...), or a page with a file name in its query. */
     private const NOT_OF_PACKAGE = '#^[a-z][a-z0-9+.-]*:|^/v\d[\w.-]*/files/|^[^?\#]*\.html?[?\#]#i';
@@ -216,8 +216,8 @@ class AssetReferenceExtractor
         $paths = [];
         $this->replaceWholeNames($text, $paths);
 
-        $this->eachWord($text, function (string $word) use (&$paths): void {
-            $pattern = '/^(?:\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
+        $this->eachWord(strtr($text, "\x01", "'"), function (string $word) use (&$paths): void {
+            $pattern = '/^(?:[^\/]*?\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
             if (preg_match($pattern, $word, $match) === 1) {
                 $paths[] = $this->resolveArchivePath($match[1]);
             }
@@ -244,7 +244,7 @@ class AssetReferenceExtractor
         $whole = trim($text);
 
         $this->eachWord($text, function (string $word, int $offset) use (&$broken, $text, $whole): void {
-            $pattern = '#^((?:(?:src|href|poster|data)=)?(?:\{\{context_path\}\}/)?)(.+' . self::NAME_END . '(?:[?\#].*)?)#isu';
+            $pattern = '#^([^/]*?\{\{context_path\}\}/|(?:src|href|poster|data)=)?(.+' . self::NAME_END . '(?:[?\#].*)?)#isu';
             if (
                 preg_match($pattern, $word, $match) !== 1
                 || preg_match(self::NOT_OF_PACKAGE, $match[2]) === 1
@@ -280,10 +280,12 @@ class AssetReferenceExtractor
             $source = $text;
             $replace = function (array $match) use (&$paths, &$broken, $source): string {
                 [$value, $offset] = $match[0];
-                $name = trim(strlen($value) < 4096 ? $value : '', " \t\n\r\\");
+                $name = trim(strtr(strlen($value) < 4096 ? $value : '', "\x01", "'"), " \t\n\r\\");
                 if (
                     preg_match('/[\s"\'<>(),]/u', $name) !== 1
                     || preg_match('/' . self::NAME_END . '(?:[?#].*)?$/is', $name) !== 1
+                    // What follows a query is another name.
+                    || preg_match('/[?#].*[\s,]/s', $name) === 1
                 ) {
                     return $value;
                 }
@@ -295,13 +297,14 @@ class AssetReferenceExtractor
                 }
 
                 // Not a name: several in a list, HTML, or strings joined by a script.
-                $several = '#.\{\{context_path\}\}|\.\w{2,5}[\s,]|[<>\r\n]|["\']\s*\+|\+\s*["\']#is';
                 $before = substr($source, max(0, $offset - 20), min(20, $offset));
+                $isUrl = preg_match(self::URL_ATTRIBUTE, $before) === 1;
+                $several = '#.\{\{context_path\}\}|' . ($isUrl ? '' : '\.(?!\d+[\s,])\w{2,5}[\s,]|') . '[<>\r\n]|["\']\s*\+|\+\s*["\']#is';
                 if (
                     preg_match($several, $name) === 1
                     || preg_match(self::NOT_OF_PACKAGE, $name) === 1
                     || (preg_match('#^' . self::PATH_START . '#', $name) !== 1
-                        && preg_match(self::URL_ATTRIBUTE, $before) !== 1)
+                        && !$isUrl)
                 ) {
                     return $value;
                 }
@@ -312,7 +315,7 @@ class AssetReferenceExtractor
             $text = (string) preg_replace_callback($pattern, $replace, $text, -1, $count, PREG_OFFSET_CAPTURE);
         }
 
-        return $text;
+        return strtr($text, "\x01", "'");
     }
 
     /**
@@ -341,6 +344,8 @@ class AssetReferenceExtractor
     /**
      * Decode the entities, the escaped slashes and the percent-encoded HTML of some games, without embedded files.
      *
+     * An escaped apostrophe between letters does not end a value: it becomes \x01.
+     *
      * @param string $source HTML, CSS, JSON value, or other text.
      *
      * @return string
@@ -348,6 +353,7 @@ class AssetReferenceExtractor
     private function decodeText(string $source): string
     {
         $text = preg_replace('#\bdata:[\w/+.;=-]{0,100};base64,[\w+/=%\\\\]*+#i', 'data:', $source) ?? $source;
+        $text = preg_replace('/(?<=\pL)(?:\\\\\'|&\#0*39;|&\#x0*27;|&apos;)(?=\pL)/iu', "\x01", $text) ?? $text;
         $text = str_replace('\\/', '/', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
         if (stripos($text, '%3C') === false) {
@@ -358,7 +364,8 @@ class AssetReferenceExtractor
             '#[^\s"\'<>]++#',
             static function (array $match): string {
                 // Not in the address of another site.
-                if (stripos($match[0], '%3C') === false || preg_match('#^[a-z][a-z0-9+.-]*:#i', $match[0]) === 1) {
+                $address = stristr($match[0], '%3C', true);
+                if ($address === false || str_contains($address, '//')) {
                     return $match[0];
                 }
 

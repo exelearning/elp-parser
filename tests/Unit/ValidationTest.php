@@ -302,6 +302,16 @@ it(
         ],
         'spaces in CSS without folder' => ["<p style=\"background:url('my photo.png')\">x</p>", [], ['photo.png']],
         'no-break space' => ["<img src=\"{{context_path}}/a\u{202F}b.png\">", ["a\u{202F}b.png"]],
+        'date in a name' => ['<a href="{{context_path}}/Acta 12.05.2024 final.pdf">x</a>', ['Acta 12.05.2024 final.pdf']],
+        'version in a value' => ['{{context_path}}/Acta v1.10 final.pdf', ['Acta v1.10 final.pdf']],
+        'SVG image' => ['<svg><image xlink:href="gone.png"/></svg>', ['gone.png']],
+        'spaces around the equals sign' => ['<img src = "gone.png">', ['gone.png']],
+        'HTML escaped twice' => ['<p>{"a":"{\\"b\\":\\"<img src=\\\\\\"gone.png\\\\\\">\\"}"}</p>', ['gone.png']],
+        'template of a script' => ['<script>const u = `{{context_path}}/gone.png`;</script>', ['gone.png']],
+        'CSS variable' => ['<p style="--bg:{{context_path}}/gone.png">x</p>', ['gone.png']],
+        'HTML in an address in parentheses' => ['<p>(https://x.org/?h=%3Cimg%20src%3D%22foto.png%22%3E)</p>', []],
+        'encoded apostrophe' => ["<img src='{{context_path}}/l&#39;aigua.png'>", ["l'aigua.png"]],
+        'escaped apostrophe' => ["<p style=\"background:url('{{context_path}}/l\\'aigua.png')\">x</p>", ["l'aigua.png"]],
         'text of an image' => ['<img src="a.png" alt="My photo.png">', ['a.png'], ['photo.png']],
         'embedded image' => ['<img src="data:image/png;base64,AAAA/b.png"><img src="c.png">', ['c.png']],
     ]
@@ -371,6 +381,32 @@ it(
 );
 
 it(
+    'finds the missing file that follows one with a query',
+    function (string $html) {
+        $archive = createValidationFixture($html);
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $zip->addFromString('content/resources/a.png', 'x');
+        $zip->close();
+
+        try {
+            $parser = ELPParser::fromFile($archive);
+            expect($parser->getAssets())->toBe(['content/resources/a.png']);
+            expect($parser->getMissingAssets())->toHaveCount(1);
+            expect($parser->getMissingAssets()[0])->toStartWith('gone.png');
+        } finally {
+            @unlink($archive);
+        }
+    }
+)->with(
+    [
+        'srcset' => ['<img srcset="{{context_path}}/a.png?v=1 1x, {{context_path}}/gone.png">'],
+        'fragments' => ['<p data-i="{{context_path}}/a.png#1 {{context_path}}/gone.png#2">x</p>'],
+        'value' => ['{{context_path}}/a.png?v=1,{{context_path}}/gone.png'],
+    ]
+);
+
+it(
     'finds the files in use whatever their name',
     function (string $html, string $name) {
         $archive = createValidationFixture($html);
@@ -398,6 +434,8 @@ it(
             '%3Cp%3Eatenci%F3n %u2019%3C/p%3E%3Cimg%20src%3D%22content/resources/%F3.png%22%3E',
             'ó.png',
         ],
+        'template of a script' => ['<script>const u = `{{context_path}}/a.png`;</script>', 'a.png'],
+        'encoded apostrophe' => ["<img src='{{context_path}}/l&#39;aigua.png'>", "l'aigua.png"],
         'two paths' => ['content/resources/a.png content/resources/a.png', 'a.png'],
         'after another site' => [
             '<p style="background:url(https://x.org/a.png),url(content/resources/b.png)">x</p>',
