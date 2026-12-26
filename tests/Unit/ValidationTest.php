@@ -13,6 +13,7 @@
 namespace Exelearning\ElpParser\Tests\Unit;
 
 use Exelearning\ELPParser;
+use Exelearning\Exception\InvalidArchiveException;
 use Exelearning\Validation\SchemaValidator;
 use RuntimeException;
 use ZipArchive;
@@ -223,6 +224,21 @@ it(
         } finally {
             @unlink($archive);
             @unlink($dtd);
+        }
+    }
+);
+
+it(
+    'refuses an empty file and leaves it where it was',
+    function () {
+        $file = (string) tempnam(sys_get_temp_dir(), 'elp-empty-');
+
+        try {
+            expect(static fn () => ELPParser::fromFile($file))->toThrow(InvalidArchiveException::class);
+            clearstatcache();
+            expect(is_file($file))->toBeTrue();
+        } finally {
+            @unlink($file);
         }
     }
 );

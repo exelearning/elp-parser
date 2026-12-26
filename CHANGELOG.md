@@ -6,6 +6,10 @@ This project follows Semantic Versioning for its public API.
 
 See the current pull requests and GitHub release notes for changes not yet published.
 
+### Fixed
+
+- An empty file (0 bytes) is refused and left in its place: opening it deleted it from the disk.
+
 ## 1.1.1 - 2026-12-02
 
 ### Fixed

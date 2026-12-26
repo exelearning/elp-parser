@@ -673,7 +673,9 @@ class ArchiveReader
         }
 
         $zip = new ZipArchive();
-        if ($zip->open($this->filePath) !== true) {
+        clearstatcache(true, $this->filePath);
+        // ZipArchive takes an empty file for an empty ZIP, and deletes it when closing.
+        if (filesize($this->filePath) === 0 || $zip->open($this->filePath, ZipArchive::RDONLY) !== true) {
             throw new InvalidArchiveException('The file is not a valid ZIP file.');
         }
 
