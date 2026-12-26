@@ -30,6 +30,9 @@ class AssetReferenceExtractor
 
     private const URL_ATTRIBUTE = '/\b(?:src|href|poster|data)\s*=\s*(?:"([^"]*+)"|\'([^\']*+)\')/iu';
 
+    /** Where a path starts: the prefix, or content/ and resources/ at the start of a value, url() or srcset item. */
+    private const PATH_START = '#\{\{context_path\}\}/|(?:^|["\'(]|[wx],)\s*+(?=/?(?:content|resources)/)#iu';
+
     /** @var array<string, string> */
     private array $archiveLookup = [];
 
@@ -235,27 +238,23 @@ class AssetReferenceExtractor
             return [];
         }
 
-        // Word by word: a single pattern takes quadratic time over a long one, such as an embedded image.
-        preg_match_all(
-            '/[^\s"\'<>(),]++/u',
-            html_entity_decode($source, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-            $matches
-        );
-
+        // Word by word: a single pattern takes quadratic time over a long one. The callback avoids storing them all.
         $candidates = [];
-        foreach (($matches[0] ?? []) as $word) {
-            $pattern = '/^(?:\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
-            if (!str_contains($word, '.') || preg_match($pattern, $word, $match) !== 1) {
-                continue;
+        $pattern = '/^(?:\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
+        $collect = static function (array $word) use (&$candidates, $pattern): string {
+            if (!str_contains($word[0], '.') || preg_match($pattern, $word[0], $match) !== 1) {
+                return '';
             }
 
             $candidate = trim($match[1], " \t\n\r\0\x0B\"'");
             if ($candidate === '' || preg_match('#^[a-z][a-z0-9+.-]*:#i', $candidate) === 1) {
-                continue;
+                return '';
             }
 
             $candidates[] = $candidate;
-        }
+            return '';
+        };
+        preg_replace_callback('/[^\s"\'<>(),]++/u', $collect, $this->decodeText($source));
 
         return array_values(array_unique($candidates));
     }
@@ -272,39 +271,63 @@ class AssetReferenceExtractor
      */
     private function extractReferencesFromString(string $source): array
     {
-        $source = html_entity_decode($source, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $references = [];
+        $source = $this->decodeText($source);
+        $isFile = static function (string $path): bool {
+            // Another site, or a file of the editor (/v4.0.6/files/...), is not a file of the package.
+            return preg_match('#^(?:[a-z][a-z0-9+.-]*:|/(?!(?:content|resources)/))#i', $path) !== 1
+                && preg_match('#^[^?\#]+' . self::EXTENSION . '(?:[?\#].*)?$#isu', $path) === 1;
+        };
+        $found = [];
 
-        // A JSON value that is a path as a whole, and the attributes that hold a URL: names may have spaces.
-        if (preg_match('#^\s*(?:\{\{context_path\}\}/|content/|resources/)[^<>"\r\n]+$#', $source) === 1) {
-            $references[] = $source;
-            $source = '';
-        }
-        preg_match_all(self::URL_ATTRIBUTE, $source, $matches, PREG_SET_ORDER);
-        foreach ($matches as $match) {
-            $references[] = $match[2] ?? $match[1];
+        // A JSON value that is one path as a whole: the name may have any character.
+        $path = trim(str_replace('{{context_path}}/', '', $source));
+        if (
+            preg_match('#^\s*(?:\{\{context_path\}\}/|/?(?:content|resources)/)[^<>"\r\n]+$#', $source) === 1
+            && preg_match_all('#\{\{context_path\}\}/|(?:^|,)\s*/?(?:content|resources)/#', $source) === 1
+            && $isFile($path)
+        ) {
+            return [$path];
         }
 
-        // Anywhere else (CSS, srcset), what follows {{context_path}}/ up to the first extension.
-        preg_match_all(
-            '#\{\{context_path\}\}/[^"\'<>\r\n\\\\]*?' . self::EXTENSION . '(?!\w)#iu',
-            (string) preg_replace(self::URL_ATTRIBUTE, ' ', $source),
-            $matches
+        // The attributes that hold a URL: the whole value is the name. The others stay for the next search.
+        $source = (string) preg_replace_callback(
+            self::URL_ATTRIBUTE,
+            static function (array $match) use (&$found, $isFile): string {
+                $path = trim(str_replace('{{context_path}}/', '', $match[2] ?? $match[1]));
+                if (!$isFile($path)) {
+                    return $match[0];
+                }
+                $found[] = $path;
+
+                return ' ';
+            },
+            $source
         );
 
-        $found = [];
-        foreach (array_merge($references, $matches[0]) as $reference) {
-            $path = str_replace('{{context_path}}/', '', trim($reference));
-            // Another site, or a file of the editor (/v4.0.6/files/...), is not a file of the package.
-            if (
-                preg_match('#^(?:[a-z][a-z0-9+.-]*:|/(?!(?:content|resources)/))#i', $path) !== 1
-                && preg_match('#' . self::EXTENSION . '(?:[?\#].*)?$#isu', $path) === 1
-            ) {
-                $found[] = $path;
+        // Anywhere else (CSS, srcset, scripts), from the start of a path to the first extension that ends a name.
+        foreach (array_slice((array) preg_split(self::PATH_START, $source), 1) as $text) {
+            $text = substr((string) $text, 0, strcspn((string) $text, "\"'<>)\\\r\n"));
+            $text = (string) preg_replace('/\s[\d.]+[wx]\s*(?:,.*)?$/isu', '', $text);
+            if (preg_match('#^[^?\#]*?' . self::EXTENSION . '(?!\w|[.-]\w)#iu', $text, $match) === 1) {
+                $found[] = $match[0];
             }
         }
 
         return array_values(array_unique($found));
+    }
+
+    /**
+     * Decode the HTML entities of a text, without its embedded files: they can be very large.
+     *
+     * @param string $source HTML, CSS, JSON value, or other text.
+     *
+     * @return string
+     */
+    private function decodeText(string $source): string
+    {
+        $source = preg_replace('#\bdata:[\w/+.;=-]{0,100};base64,[\w+/=%]*+#i', 'data:', $source) ?? $source;
+
+        return html_entity_decode($source, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**

@@ -250,23 +250,49 @@ it(
         'name with spaces' => ['<img src="{{context_path}}/my photos/a b (1).png">', ['my photos/a b (1).png']],
         'link to a file' => ["<a href='resources/a.pdf?x=1'>a</a>", ['resources/a.pdf?x=1']],
         'style' => ['<p style="background:url({{context_path}}/a b.png)">x</p>', ['a b.png']],
+        'other extension before' => [
+            '<img srcset="{{context_path}}/a.avif 1x, {{context_path}}/b.png 2x">',
+            ['b.png'],
+        ],
+        'two urls in a line' => ['<style>p{src:url({{context_path}}/f.woff2)}b{c:url({{context_path}}/b.png)}</style>', ['b.png']],
+        'srcset without prefix' => ['<img srcset="content/a.avif 1x, content/b.png 2x">', ['content/b.png']],
+        'two extensions' => ['<p style="background:url({{context_path}}/foto.jpg.avif)">x</p>', []],
+        'extension inside the name' => ['<p style="background:url({{context_path}}/a.png-2.png)">x</p>', ['a.png-2.png']],
+        'two paths in a value' => ['{{context_path}}/a.jpg,{{context_path}}/b.jpg', ['a.jpg', 'b.jpg']],
+        'path and text in a value' => ['{{context_path}}/gone.png 2x', ['gone.png']],
+        'value with a slash' => ['/content/gone.png', ['/content/gone.png']],
+        'style without prefix' => ['<p style="background:url(content/gone.png)">x</p>', ['content/gone.png']],
+        'script link' => ["<a href=\"javascript:open('{{context_path}}/gone.pdf')\">x</a>", ['gone.pdf']],
+        'file name in a query' => ['<a href="{{context_path}}/a.html?f=b.png">x</a>', []],
+        'embedded image' => ['<img src="data:image/png;base64,AAAA/b.png"><img src="c.png">', ['c.png']],
     ]
 );
 
 it(
-    'looks for references in a long word in a short time',
-    function () {
-        $archive = createValidationFixture('<p>' . str_repeat('A', 300000) . '.x</p>');
+    'looks for references in a long text in a short time and with little memory',
+    function (string $html) {
+        $archive = createValidationFixture($html);
 
         try {
             $start = microtime(true);
+            if (function_exists('memory_reset_peak_usage')) {
+                memory_reset_peak_usage();
+            }
+            $before = memory_get_usage();
             expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe([]);
-            // It took more than 40 seconds with a pattern of quadratic time.
             expect(microtime(true) - $start)->toBeLessThan(5.0);
+            expect(memory_get_peak_usage() - $before)->toBeLessThan(12 * strlen($html) + 10000000);
         } finally {
             @unlink($archive);
         }
     }
+)->with(
+    [
+        'word' => ['<p>' . str_repeat('A', 300000) . '.x</p>'],
+        'prefixes' => ['<p>' . str_repeat('{{context_path}}/a ', 50000) . '.x</p>'],
+        'coordinates' => ['<svg><path d="' . str_repeat('1.5 2.5 ', 250000) . '"/></svg>'],
+        'embedded image' => ['<img src="data:image/png;base64,' . str_repeat('AAAA', 1000000) . '">'],
+    ]
 );
 
 it(
