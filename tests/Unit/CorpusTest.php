@@ -134,7 +134,8 @@ const CORPUS_EXCEPTIONS = [
  * Findings elp-parser reports on its own, about how complete a package is rather than about the corpus's
  * defects: the corpus packages carry content.xml and resources but no theme, libraries or runtimes.
  */
-const CORPUS_OWN_FINDINGS = ['missing_idevice_runtime', 'missing_v4_baseline_file', 'missing_v4_baseline_directory'];
+const CORPUS_OWN_FINDINGS = [
+    'possible_missing_asset','missing_idevice_runtime', 'missing_v4_baseline_file', 'missing_v4_baseline_directory'];
 
 /** Where elp-parser's verdict differs from eXeLearning's on purpose: a broken reference, parent or link is an error. */
 const CORPUS_STRICTER = ['edge/missing-resource', 'edge/orphan-parent', 'edge/broken-internal-link'];

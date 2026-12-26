@@ -8,10 +8,14 @@ See the current pull requests and GitHub release notes for changes not yet publi
 
 ### Fixed
 
-- `getMissingAssets()`, `getBrokenReferences()` and `validate()` no longer take a MIME type, a download name, a line of code or a file name inside a text for a missing file, and they give the whole name of a file with spaces. Correct packages were reported as not valid.
+- Correct packages were reported as not valid because a MIME type, a download name, a line of code or a file name in a sentence was taken for a missing file. Names with spaces are now found whole.
 - `getAssets()` finds the files with spaces or parentheses in their name.
 - An empty file (0 bytes) is refused and left in its place: opening it deleted it from the disk.
 - Packages with long texts without spaces, such as embedded images, are read in linear time: some took more than 12 seconds.
+
+### Changed
+
+- `validate()` reports `missing_asset` (error) only for certain references: a path of the package, or the value of `src`, `href`, `poster` or `data`. Any other text that looks like a file name gives `possible_missing_asset`, a warning that does not make the package invalid. `getBrokenReferences()` lists both, with a new `certain` key, and `getMissingAssets()` only the certain ones.
 
 ## 1.1.1 - 2026-12-02
 

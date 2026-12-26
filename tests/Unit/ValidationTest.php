@@ -230,12 +230,18 @@ it(
 );
 
 it(
-    'does not take for a missing file a text that only looks like one',
-    function (string $html, array $missing) {
+    'tells the files that are missing from the texts that look like one',
+    function (string $html, array $missing, array $doubtful = []) {
         $archive = createValidationFixture($html);
 
         try {
-            expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe($missing);
+            $parser = ELPParser::fromFile($archive);
+            expect($parser->getMissingAssets())->toBe($missing);
+            $warned = array_filter($parser->getBrokenReferences(), static fn (array $r): bool => !$r['certain']);
+            expect(array_column($warned, 'reference'))->toBe($doubtful);
+            // The fixture has another error: only the ones of the files count here.
+            expect($parser->validateResult()->has('missing_asset'))->toBe($missing !== []);
+            expect($parser->validateResult()->has('possible_missing_asset'))->toBe($doubtful !== []);
         } finally {
             @unlink($archive);
         }
@@ -244,8 +250,8 @@ it(
     [
         'MIME type' => ['<p>application/vnd.openxmlformats-officedocument.wordprocessingml.document</p>', []],
         'line of code' => ['<script>window.parent.document.title</script>', []],
-        'download name' => ['<a href="https://example.com/a" download="Worksheet.pdf">PDF</a>', []],
-        'file name in a text' => ['<p>Download plugin-1.0.zip</p>', []],
+        'download name' => ['<a href="https://example.com/a" download="Worksheet.pdf">PDF</a>', [], ['Worksheet.pdf']],
+        'file name in a text' => ['<p>Download plugin-1.0.zip</p>', [], ['plugin-1.0.zip']],
         'file of the editor' => ['<img src="/v4.0.6/files/perm/hood.jpg">', []],
         'name with spaces' => ['<img src="{{context_path}}/my photos/a b (1).png">', ['my photos/a b (1).png']],
         'link to a file' => ["<a href='resources/a.pdf?x=1'>a</a>", ['resources/a.pdf?x=1']],
@@ -269,21 +275,34 @@ it(
             "<script>e.innerHTML = '<img src=\"{{context_path}}/' + n + '.png\">';</script>",
             [],
         ],
-        'path of the editor kept by a game' => ['files/tmp/2025/a.jpg', ['files/tmp/2025/a.jpg']],
-        'value with a name' => ['foto.png', ['foto.png']],
+        'path of the editor kept by a game' => ['files/tmp/2025/a.jpg', [], ['files/tmp/2025/a.jpg']],
+        'value with a name' => ['foto.png', [], ['foto.png']],
         'apostrophe' => ['<p style=\'background:url("content/resources/l’aigua.png")\'>x</p>', ['content/resources/l’aigua.png']],
         'escaped slashes' => ['<p>{"img":"content\\/gone.png"}</p>', ['content/gone.png']],
         'percent-encoded HTML' => ['%3Cimg%20src%3D%22content/gone.png%22%3E', ['content/gone.png']],
         'attribute without quotes' => ['<img src=content/gone.png>', ['content/gone.png']],
-        'address with commas' => ['<a href="https://example.com/a,_b/_c.jpg">x</a>', []],
+        'address with commas' => ['<a href="https://example.com/a,_b/_c.jpg">x</a>', [], ['_b/_c.jpg']],
         'map' => ['<script>L.tileLayer("https://{s}.tile.example.org/{z}/{x}/{y}.png")</script>', []],
         'spaces without prefix' => ['<img src="content/resources/my photo.png">', ['content/resources/my photo.png']],
         'spaces and query' => ['<img src="{{context_path}}/a b.png?v=1">', ['a b.png?v=1']],
         'spaces around' => ['<p style="background:url( {{context_path}}/a b.png )">x</p>', ['a b.png']],
         'HTML inside JSON' => ['<p>{"t":"<img src=\\"{{context_path}}/my photo.png\\">"}</p>', ['my photo.png']],
         'comma' => ['<img src="{{context_path}}/a,b.png">', ['a,b.png']],
-        'srcset of names' => ['<img srcset="a.png, b.png 2x">', ['a.png', 'b.png']],
-        'text of an image' => ['<img src="a.png" alt="My photo.png">', ['a.png']],
+        'srcset of names' => ['<img srcset="a.png, b.png 2x">', [], ['a.png', 'b.png']],
+        'comma and space' => ['<img src="{{context_path}}/Hello, world.png">', ['Hello, world.png']],
+        'folder named resources' => ['<img src="{{context_path}}/Unit 1 resources/a.png">', ['Unit 1 resources/a.png']],
+        'HTML in the address of another site' => [
+            '<a href="https://example.com/?html=%3Cimg%20src%3D%22foto.png%22%3E">x</a>',
+            [],
+        ],
+        'names in a sentence' => [
+            '<p>Save "work.odt" (plugin.zip), copy resources/a.jpg</p>',
+            [],
+            ['work.odt', 'plugin.zip', 'resources/a.jpg'],
+        ],
+        'spaces in CSS without folder' => ["<p style=\"background:url('my photo.png')\">x</p>", [], ['photo.png']],
+        'no-break space' => ["<img src=\"{{context_path}}/a\u{202F}b.png\">", ["a\u{202F}b.png"]],
+        'text of an image' => ['<img src="a.png" alt="My photo.png">', ['a.png'], ['photo.png']],
         'embedded image' => ['<img src="data:image/png;base64,AAAA/b.png"><img src="c.png">', ['c.png']],
     ]
 );
@@ -375,6 +394,10 @@ it(
         'apostrophe in CSS' => ['<style>p{background:url("{{context_path}}/l\'a.png")}</style>', "l'a.png"],
         'name alone' => ['<img src="a b.png">', 'a b.png'],
         'percent-encoded HTML' => ['%3Cimg%20src%3D%22content/resources/a.png%22%3E', 'a.png'],
+        'HTML encoded by escape()' => [
+            '%3Cp%3Eatenci%F3n %u2019%3C/p%3E%3Cimg%20src%3D%22content/resources/%F3.png%22%3E',
+            'ó.png',
+        ],
         'two paths' => ['content/resources/a.png content/resources/a.png', 'a.png'],
         'after another site' => [
             '<p style="background:url(https://x.org/a.png),url(content/resources/b.png)">x</p>',
