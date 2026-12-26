@@ -264,6 +264,18 @@ it(
         'style without prefix' => ['<p style="background:url(content/gone.png)">x</p>', ['content/gone.png']],
         'script link' => ["<a href=\"javascript:open('{{context_path}}/gone.pdf')\">x</a>", ['gone.pdf']],
         'file name in a query' => ['<a href="{{context_path}}/a.html?f=b.png">x</a>', []],
+        'srcset without size' => ['<img srcset="content/a.avif, content/b.png 2x">', ['content/b.png']],
+        'script that joins strings' => [
+            "<script>e.innerHTML = '<img src=\"{{context_path}}/' + n + '.png\">';</script>",
+            [],
+        ],
+        'path of the editor kept by a game' => ['files/tmp/2025/a.jpg', ['files/tmp/2025/a.jpg']],
+        'value with a name' => ['foto.png', ['foto.png']],
+        'apostrophe' => ['<p style=\'background:url("content/resources/l’aigua.png")\'>x</p>', ['content/resources/l’aigua.png']],
+        'escaped slashes' => ['<p>{"img":"content\\/gone.png"}</p>', ['content/gone.png']],
+        'percent-encoded HTML' => ['%3Cimg%20src%3D%22content/gone.png%22%3E', ['content/gone.png']],
+        'attribute without quotes' => ['<img src=content/gone.png>', ['content/gone.png']],
+        'address with commas' => ['<a href="https://example.com/a,_b/_c.jpg">x</a>', []],
         'embedded image' => ['<img src="data:image/png;base64,AAAA/b.png"><img src="c.png">', ['c.png']],
     ]
 );
@@ -275,13 +287,17 @@ it(
 
         try {
             $start = microtime(true);
-            if (function_exists('memory_reset_peak_usage')) {
+            // Without it (PHP 8.0 and 8.1), the peak is that of the earlier tests.
+            $canMeasure = function_exists('memory_reset_peak_usage');
+            if ($canMeasure) {
                 memory_reset_peak_usage();
             }
             $before = memory_get_usage();
             expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe([]);
             expect(microtime(true) - $start)->toBeLessThan(5.0);
-            expect(memory_get_peak_usage() - $before)->toBeLessThan(12 * strlen($html) + 10000000);
+            if ($canMeasure) {
+                expect(memory_get_peak_usage() - $before)->toBeLessThan(12 * strlen($html) + 10000000);
+            }
         } finally {
             @unlink($archive);
         }
@@ -308,4 +324,33 @@ it(
             @unlink($file);
         }
     }
+);
+
+it(
+    'finds the files in use whatever their name',
+    function (string $html, string $name) {
+        $archive = createValidationFixture($html);
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $zip->addFromString("content/resources/$name", 'x');
+        $zip->close();
+
+        try {
+            $parser = ELPParser::fromFile($archive);
+            expect($parser->getAssets())->toBe(["content/resources/$name"]);
+            expect($parser->getMissingAssets())->toBe([]);
+        } finally {
+            @unlink($archive);
+        }
+    }
+)->with(
+    [
+        'spaces' => ['<img src="{{context_path}}/content/resources/my photos/a b.png">', 'my photos/a b.png'],
+        'parentheses in JSON' => ['<p>{"url":"{{context_path}}/a (1).png"}</p>', 'a (1).png'],
+        'apostrophe in CSS' => ['<style>p{background:url("{{context_path}}/l\'a.png")}</style>', "l'a.png"],
+        'name alone' => ['<img src="a b.png">', 'a b.png'],
+        'percent-encoded HTML' => ['%3Cimg%20src%3D%22content/resources/a.png%22%3E', 'a.png'],
+        'two paths' => ['content/resources/a.png content/resources/a.png', 'a.png'],
+        'joined strings' => ["<script>x = '<img src=\"' + base + 'a.png\">';</script>", 'a.png'],
+    ]
 );
