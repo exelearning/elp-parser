@@ -26,13 +26,15 @@ namespace Exelearning\Asset;
 class AssetReferenceExtractor
 {
     private const EXTENSION = '\.(?:png|jpe?g|gif|svg|webp|bmp|mp3|wav|ogg|m4a|mp4|webm|ogv|'
-        . 'pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip)(?!\w|[.-]\w)';
+        . 'pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip)';
+
+    /** The extension and the end of the name: not the .doc of a MIME type nor the .jpg of a.jpg.avif. */
+    private const NAME_END = self::EXTENSION . '(?!\w|[.-]\w)';
+
+    private const PATH_START = '(?:\{\{context_path\}\}/|/?(?:content|resources)/)';
 
     /** @var array<string, string> */
     private array $archiveLookup = [];
-
-    /** @var array<string, string> Text that refers to an entry whose name has spaces, quotes...: its entry. */
-    private array $unusualNames = [];
 
     /** @var array<string, string|null> */
     private array $resolutionCache = [];
@@ -46,11 +48,6 @@ class AssetReferenceExtractor
             $normalized = $this->normalizePath($entry);
             if ($normalized !== null) {
                 $this->archiveLookup[$normalized] = $entry;
-            }
-            if (preg_match('/[\s"\'<>(),].*' . self::EXTENSION . '$/isu', $entry) === 1) {
-                $name = (string) preg_replace('#^content/resources/#', '', $entry);
-                $keys = [(string) preg_replace('#^content/#', '', $entry), "{{context_path}}/$name", "\"$name\"", "'$name'"];
-                $this->unusualNames += array_fill_keys($keys, $entry);
             }
         }
     }
@@ -155,11 +152,7 @@ class AssetReferenceExtractor
                 }
 
                 foreach ($sources as $source) {
-                    foreach ($this->extractCandidatesFromString($source) as $candidate => $isReference) {
-                        if (!$isReference || $this->resolveArchivePath($candidate) !== null) {
-                            continue;
-                        }
-
+                    foreach ($this->extractBrokenFromString($source) as $candidate) {
                         $key = (string) ($page['id'] ?? '')
                             . '|'
                             . (string) ($idevice['id'] ?? '')
@@ -212,89 +205,145 @@ class AssetReferenceExtractor
      */
     private function extractPathsFromString(string $source): array
     {
+        $text = $this->decodeText($source);
         $paths = [];
+        $this->replaceWholeNames($text, $paths);
 
-        foreach (array_keys($this->extractCandidatesFromString($source)) as $candidate) {
-            $path = $this->resolveArchivePath($candidate);
-            if ($path !== null) {
-                $paths[] = $path;
+        $this->eachWord($text, function (string $word) use (&$paths): void {
+            $pattern = '/^(?:\{\{context_path\}\}\/)?(.+' . self::EXTENSION . '(?:[?#].*)?)/isu';
+            if (preg_match($pattern, $word, $match) === 1) {
+                $paths[] = $this->resolveArchivePath($match[1]);
             }
-        }
+        });
 
-        return array_values(array_unique($paths));
+        return array_values(array_unique(array_filter($paths)));
     }
 
     /**
-     * Extract package-like asset reference candidates from arbitrary text.
+     * Extract the references of a string to files that are not in the package.
+     *
+     * Any text that looks like a file name may be a file in use, but a MIME type, a download name, a line of code
+     * or a file name in a sentence is not a missing file.
      *
      * @param string $source HTML, CSS, JSON value, or other text.
      *
-     * @return array<string, bool> Candidates, and whether they are a reference and not just a name in a text.
+     * @return array<int, string>
      */
-    private function extractCandidatesFromString(string $source): array
+    private function extractBrokenFromString(string $source): array
     {
-        $text = $this->decodeText($source);
-        $candidates = [];
+        $paths = [];
+        $broken = [];
+        $text = $this->replaceWholeNames($this->decodeText($source), $paths, $broken);
+        $whole = trim($text);
 
-        // The names that cannot be told from the text around them: first those of the package...
-        foreach ($this->unusualNames as $name => $entry) {
-            if (str_contains($text, $name)) {
-                $candidates[$entry] = true;
-                $text = str_replace($name, ' ', $text);
-            }
-        }
-
-        // ...then those with spaces that fill a whole value, attribute or url().
-        $text = (string) preg_replace_callback(
-            [
-                '#(?:^|(?<=["\']))\{\{context_path\}\}/([^"\'<>{,?\#\r\n]*+)(?=["\']|$)#u',
-                '#(?<=\()\{\{context_path\}\}/([^"\'<>{,?\#\r\n()]*+)(?=\))#u',
-            ],
-            static function (array $match) use (&$candidates): string {
-                if (!str_contains($match[1], ' ') || preg_match('/' . self::EXTENSION . '$/iu', $match[1]) !== 1) {
-                    return $match[0];
-                }
-                $candidates[$match[1]] = true;
-
-                return ' ';
-            },
-            $text
-        );
-
-        // The rest, word by word: one pattern for all takes quadratic time over a long word. The callback saves
-        // the memory of storing them.
-        $collect = static function (array $match) use (&$candidates, $text): string {
-            [$word, $offset] = $match[0];
-            $pattern = '#^((?:(?:src|href|poster|data)=)?(?:\{\{context_path\}\}/)?)(.+' . self::EXTENSION . '(?:[?\#].*)?)#isu';
-            if (!str_contains($word, '.') || preg_match($pattern, $word, $parts) !== 1) {
-                return '';
+        $this->eachWord($text, function (string $word, int $offset) use (&$broken, $text, $whole): void {
+            $pattern = '#^((?:(?:src|href|poster|data)=)?(?:\{\{context_path\}\}/)?)(.+' . self::NAME_END . '(?:[?\#].*)?)#isu';
+            if (preg_match($pattern, $word, $match) !== 1) {
+                return;
             }
 
-            $candidate = trim($parts[2]);
-            if ($candidate === '' || preg_match('#^[a-z][a-z0-9+.-]*:#i', $candidate) === 1) {
-                return '';
+            [, $prefix, $name] = $match;
+            $start = max(0, $offset - 300);
+            $before = substr($text, $start, $offset - $start);
+            $near = substr($before, -20);
+            $isPath = $prefix !== '' || preg_match('#^' . self::PATH_START . '#', $name) === 1;
+            if (
+                // Another site, a file of the editor (/v4.0.6/files/...), or a page with a file name in its query.
+                preg_match('#^[a-z][a-z0-9+.-]*:|^/v\d[\w.-]*/files/|^[^?\#]*\.html?[?\#]#i', $name) === 1
+                // The rest of an address of another site that has commas.
+                || (!$isPath && str_ends_with($before, ',') && preg_match('#https?://[^\s"\'<>()]*,$#i', $before) === 1)
+                // A name alone counts as a value, in an attribute that is not a text, in url() or in srcset.
+                || (!$isPath && !str_contains($name, '/') && $word !== $whole && (
+                    preg_match('/(?:["\'(=]|(?:\s[\d.]+[wx]|' . self::EXTENSION . '),)\s*$/i', $near) !== 1
+                    || preg_match('/\s(?:download|alt|title)\s*=\s*\\\\?["\']$/i', $near) === 1
+                ))
+            ) {
+                return;
             }
 
-            // A name without a folder is a reference if it is a value, an attribute, a url() or part of a srcset.
-            $isReference = $parts[1] !== ''
-                || str_contains($candidate, '/')
-                || trim($text) === $word
-                || preg_match('/(?:["\'(=]|[wx],)\s*$/', substr($text, max(0, $offset - 20), min(20, $offset))) === 1;
-            // A page with a file name in its query, and a file of the editor (/v4.0.6/files/...).
-            if (preg_match('#^[^?\#]*\.html?[?\#]|^/v\d[\w.-]*/files/#i', $candidate) === 1) {
-                $isReference = false;
+            if ($this->resolveArchivePath($name) === null) {
+                $broken[] = $name;
             }
-            $candidates[$candidate] = $isReference || ($candidates[$candidate] ?? false);
+        });
 
-            return '';
-        };
-        preg_replace_callback('/[^\s"\'<>(),]++/u', $collect, $text, -1, $count, PREG_OFFSET_CAPTURE);
-
-        return $candidates;
+        return array_values(array_unique($broken));
     }
 
     /**
-     * Decode a text and leave out what is never a reference: embedded files, download names and other sites.
+     * Find the names with spaces, quotes or parentheses, which fill a value, an attribute or a url().
+     *
+     * @param string                  $text   Decoded text.
+     * @param array<int, string|null> $paths  Collected archive paths.
+     * @param array<int, string>      $broken Collected references to files that are not in the package.
+     *
+     * @return string The text without them.
+     */
+    private function replaceWholeNames(string $text, array &$paths, array &$broken = []): string
+    {
+        foreach (['/[^"]++/', "/[^']++/", '/[^()]++/'] as $pattern) {
+            $source = $text;
+            $replace = function (array $match) use (&$paths, &$broken, $source): string {
+                [$value, $offset] = $match[0];
+                $name = trim(strlen($value) < 4096 ? $value : '', " \t\n\r\\");
+                if (
+                    preg_match('/[\s"\'<>(),]/', $name) !== 1
+                    || preg_match('/' . self::NAME_END . '(?:[?#].*)?$/is', $name) !== 1
+                ) {
+                    return $value;
+                }
+
+                $path = $this->resolveArchivePath($name);
+                if ($path !== null) {
+                    $paths[] = $path;
+                    return ' ';
+                }
+
+                // Not a name: several in a list, HTML, or strings joined by a script.
+                $several = '#.\{\{context_path\}\}|[\s,]' . self::PATH_START . '|' . self::EXTENSION . '[\s,]|,\s|[<>\r\n]|["\']\s*\+|\+\s*["\']#is';
+                $before = substr($source, max(0, $offset - 20), min(20, $offset));
+                if (
+                    preg_match($several, $name) === 1
+                    || (preg_match('#^' . self::PATH_START . '#', $name) !== 1
+                        && preg_match('/\s(?:src|href|poster|data)\s*=\s*\\\\?["\']$/i', $before) !== 1)
+                    || preg_match('#^[a-z][a-z0-9+.-]*:|^/v\d[\w.-]*/files/|^[^?\#]*\.html?[?\#]#i', $name) === 1
+                ) {
+                    return $value;
+                }
+
+                $broken[] = str_replace('{{context_path}}/', '', $name);
+                return ' ';
+            };
+            $text = (string) preg_replace_callback($pattern, $replace, $text, -1, $count, PREG_OFFSET_CAPTURE);
+        }
+
+        return $text;
+    }
+
+    /**
+     * Visit the words of a text that have a dot.
+     *
+     * One pattern for the whole text takes quadratic time over a long word, such as an embedded image, and
+     * the callback saves the memory of storing the words.
+     *
+     * @param string   $text  Decoded text.
+     * @param callable $visit Receives the word and its offset.
+     *
+     * @return void
+     */
+    private function eachWord(string $text, callable $visit): void
+    {
+        $callback = static function (array $match) use ($visit): string {
+            if (str_contains($match[0][0], '.')) {
+                $visit($match[0][0], $match[0][1]);
+            }
+
+            return '';
+        };
+        preg_replace_callback('/[^\s"\'<>(),]++/u', $callback, $text, -1, $count, PREG_OFFSET_CAPTURE);
+    }
+
+    /**
+     * Decode the entities, the escaped slashes and the percent-encoded HTML of some games, without embedded files.
      *
      * @param string $source HTML, CSS, JSON value, or other text.
      *
@@ -304,20 +353,14 @@ class AssetReferenceExtractor
     {
         $text = preg_replace('#\bdata:[\w/+.;=-]{0,100};base64,[\w+/=%\\\\]*+#i', 'data:', $source) ?? $source;
         $text = str_replace('\\/', '/', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        // Some games store their HTML percent-encoded.
-        $text = preg_replace_callback(
+
+        return preg_replace_callback(
             '#%3C[^\s"\'<>]*+#i',
             static function (array $match): string {
                 $decoded = rawurldecode($match[0]);
 
                 return preg_match('//u', $decoded) === 1 ? $decoded : $match[0];
             },
-            $text
-        ) ?? $text;
-
-        return preg_replace(
-            ['#\bdownload\s*=\s*(?:"[^"]*+"|\'[^\']*+\')#i', '#\bhttps?://[^\s"\'<>{]*+#i'],
-            ' ',
             $text
         ) ?? $text;
     }

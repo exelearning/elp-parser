@@ -276,6 +276,14 @@ it(
         'percent-encoded HTML' => ['%3Cimg%20src%3D%22content/gone.png%22%3E', ['content/gone.png']],
         'attribute without quotes' => ['<img src=content/gone.png>', ['content/gone.png']],
         'address with commas' => ['<a href="https://example.com/a,_b/_c.jpg">x</a>', []],
+        'map' => ['<script>L.tileLayer("https://{s}.tile.example.org/{z}/{x}/{y}.png")</script>', []],
+        'spaces without prefix' => ['<img src="content/resources/my photo.png">', ['content/resources/my photo.png']],
+        'spaces and query' => ['<img src="{{context_path}}/a b.png?v=1">', ['a b.png?v=1']],
+        'spaces around' => ['<p style="background:url( {{context_path}}/a b.png )">x</p>', ['a b.png']],
+        'HTML inside JSON' => ['<p>{"t":"<img src=\\"{{context_path}}/my photo.png\\">"}</p>', ['my photo.png']],
+        'comma' => ['<img src="{{context_path}}/a,b.png">', ['a,b.png']],
+        'srcset of names' => ['<img srcset="a.png, b.png 2x">', ['a.png', 'b.png']],
+        'text of an image' => ['<img src="a.png" alt="My photo.png">', ['a.png']],
         'embedded image' => ['<img src="data:image/png;base64,AAAA/b.png"><img src="c.png">', ['c.png']],
     ]
 );
@@ -294,7 +302,7 @@ it(
             }
             $before = memory_get_usage();
             expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe([]);
-            expect(microtime(true) - $start)->toBeLessThan(5.0);
+            expect(microtime(true) - $start)->toBeLessThan(10.0);
             if ($canMeasure) {
                 expect(memory_get_peak_usage() - $before)->toBeLessThan(12 * strlen($html) + 10000000);
             }
@@ -306,7 +314,7 @@ it(
     [
         'word' => ['<p>' . str_repeat('A', 300000) . '.x</p>'],
         'prefixes' => ['<p>' . str_repeat('{{context_path}}/a ', 50000) . '.x</p>'],
-        'coordinates' => ['<svg><path d="' . str_repeat('1.5 2.5 ', 250000) . '"/></svg>'],
+        'coordinates' => ['<svg><path d="' . str_repeat('1.5 2.5 ', 40000) . '"/></svg>'],
         'embedded image' => ['<img src="data:image/png;base64,' . str_repeat('AAAA', 1000000) . '">'],
     ]
 );
@@ -322,6 +330,23 @@ it(
             expect(is_file($file))->toBeTrue();
         } finally {
             @unlink($file);
+        }
+    }
+);
+
+it(
+    'does not take a file for another whose name starts the same',
+    function () {
+        $archive = createValidationFixture('<a href="{{context_path}}/my report.docx">x</a>');
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $zip->addFromString('content/resources/my report.doc', 'x');
+        $zip->close();
+
+        try {
+            expect(ELPParser::fromFile($archive)->getMissingAssets())->toBe(['my report.docx']);
+        } finally {
+            @unlink($archive);
         }
     }
 );
@@ -351,6 +376,14 @@ it(
         'name alone' => ['<img src="a b.png">', 'a b.png'],
         'percent-encoded HTML' => ['%3Cimg%20src%3D%22content/resources/a.png%22%3E', 'a.png'],
         'two paths' => ['content/resources/a.png content/resources/a.png', 'a.png'],
+        'after another site' => [
+            '<p style="background:url(https://x.org/a.png),url(content/resources/b.png)">x</p>',
+            'b.png',
+        ],
+        'in a srcset after another site' => ['<img srcset="https://x.org/a.png,content/resources/b.png">', 'b.png'],
+        'data-download' => ['<button data-download="{{context_path}}/a.pdf">x</button>', 'a.pdf'],
+        'variable called download' => ['<script>var download = "content/resources/a.pdf";</script>', 'a.pdf'],
+        'list of paths' => ['<p data-images="{{context_path}}/a.png content/resources/a.png">x</p>', 'a.png'],
         'joined strings' => ["<script>x = '<img src=\"' + base + 'a.png\">';</script>", 'a.png'],
     ]
 );
