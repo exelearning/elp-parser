@@ -78,26 +78,46 @@ class IdeviceStateParser
             return null;
         }
 
-        // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag, not at the first one.
-        $start = $end = $matches[0][1] + strlen($matches[0][0]);
-        $tag = '/<(\/?)' . $matches[1][0] . '\b[^>]*>/i';
-        for ($depth = 1, $next = $start; $depth > 0; $next = $end + strlen($matches[0][0])) {
-            if (preg_match($tag, $html, $matches, PREG_OFFSET_CAPTURE, $next) !== 1) {
-                return null;
-            }
-            $end = $matches[0][1];
-            $depth += $matches[1][0] === '' ? 1 : -1;
+        $start = $matches[0][1] + strlen($matches[0][0]);
+        if (preg_match('/<\/[^>]+>/', $html, $closing, PREG_OFFSET_CAPTURE, $start) !== 1) {
+            return null;
         }
 
-        $payload = trim(
-            html_entity_decode(
-                strip_tags(substr($html, $start, $end - $start)),
-                ENT_QUOTES | ENT_HTML5,
-                'UTF-8'
-            )
-        );
+        // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag. The first
+        // closing tag is the end only if a text has a tag that is not closed.
+        $ends = [$this->elementEnd($html, $matches[1][0], $start), $closing[0][1]];
+        $states = [];
+        foreach ($ends as $end) {
+            $payload = html_entity_decode(strip_tags(substr($html, $start, $end - $start)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $states[] = $state = $this->decodeDataGame(trim($payload));
+            if ($state['decodeError'] === null) {
+                return $state;
+            }
+        }
 
-        return $this->decodeDataGame($payload);
+        return $states[0];
+    }
+
+    /**
+     * Where the closing tag of an element starts, or the end of the HTML when it has none.
+     *
+     * @param string $html  Rendered HTML.
+     * @param string $tag   Name of the element.
+     * @param int    $start Where its content starts.
+     *
+     * @return int
+     */
+    private function elementEnd(string $html, string $tag, int $start): int
+    {
+        for ($depth = 1; preg_match("/<(\\/?)$tag\\b[^>]*>/i", $html, $matches, PREG_OFFSET_CAPTURE, $start) === 1;) {
+            $depth += $matches[1][0] === '' ? 1 : -1;
+            if ($depth === 0) {
+                return $matches[0][1];
+            }
+            $start = $matches[0][1] + strlen($matches[0][0]);
+        }
+
+        return strlen($html);
     }
 
     /**
