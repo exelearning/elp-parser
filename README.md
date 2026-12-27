@@ -421,7 +421,7 @@ php tests/upstream-compat.php /path/to/exelearning/test/fixtures
 `tests/Unit/CorpusTest.php` runs the shared [elpx-test-corpus](https://github.com/ateeducacion/elpx-test-corpus): seeded valid, edge and invalid packages with the results each must give (structure, unused and missing resources, validation findings), and pairs with one known change for `diff`. CI checks it out at the tag set in `.github/workflows/tests.yml`; locally, clone that same tag and point `ELPX_TEST_CORPUS` at its `corpus/` folder (the tests are skipped otherwise):
 
 ```bash
-git clone --depth 1 --branch v0.6.0 https://github.com/ateeducacion/elpx-test-corpus ../elpx-test-corpus
+git clone --depth 1 --branch v0.6.1 https://github.com/ateeducacion/elpx-test-corpus ../elpx-test-corpus
 ELPX_TEST_CORPUS=../elpx-test-corpus/corpus composer test
 ```
 

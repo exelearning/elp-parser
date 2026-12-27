@@ -24,6 +24,8 @@ class IdeviceStateParser
     public const PATTERN_EMBEDDED_JSON = 'embedded-json';
     public const PATTERN_HTML_ONLY = 'html-only';
 
+    private const HEX = '0123456789ABCDEFabcdef';
+
     /**
      * Parse normalized iDevice state.
      *
@@ -59,7 +61,7 @@ class IdeviceStateParser
     }
 
     /**
-     * Extract DataGame state from htmlView: plain, XOR-obfuscated or URI-encoded JSON (see decodeDataGame).
+     * Extract DataGame state from htmlView: plain, XOR-obfuscated or escaped JSON (see decodeDataGame).
      *
      * @param string $html Rendered HTML.
      *
@@ -69,23 +71,78 @@ class IdeviceStateParser
     {
         if (
             preg_match(
-                '/<[^>]*class=("|\')[^"\']*DataGame[^"\']*\1[^>]*>(.*?)<\/[^>]+>/is',
+                '/<[^>]*class=("|\')[^"\']*DataGame[^"\']*\1[^>]*>/i',
                 $html,
-                $matches
+                $matches,
+                PREG_OFFSET_CAPTURE
             ) !== 1
         ) {
             return null;
         }
 
-        $payload = trim(
-            html_entity_decode(
-                strip_tags((string) ($matches[2] ?? '')),
-                ENT_QUOTES | ENT_HTML5,
-                'UTF-8'
-            )
-        );
+        $start = $matches[0][1] + strlen($matches[0][0]);
+        if (preg_match('/<\/[^>]+>/', $html, $closing, PREG_OFFSET_CAPTURE, $start) !== 1) {
+            return null;
+        }
 
-        return $this->decodeDataGame($payload);
+        // Plain JSON has the HTML of its texts as it is, so it goes to its own end, not to the first closing tag.
+        $json = $this->jsonAt($html, $start);
+        if ($json !== null) {
+            $state = $this->decodeJson($json, self::PATTERN_DATA_GAME);
+            if ($state['decodeError'] === null) {
+                $tag = '~</?[a-z][a-z0-9]*+(?:\s++[a-z-]++\s*+=[^<>]*+|\s*+/?)>~i'; // not "x<y & z>2"
+                array_walk_recursive($state['data'], static function (&$value) use ($tag): void {
+                    // Entities are of the HTML of a text, or of the element when the text has none.
+                    if (is_string($value) && preg_match($tag, $value) !== 1) {
+                        $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                });
+
+                return $state;
+            }
+        }
+
+        $payload = strip_tags(substr($html, $start, $closing[0][1] - $start));
+
+        return $this->decodeDataGame(trim(html_entity_decode($payload, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    }
+
+    /**
+     * The JSON object or array that starts there, when only a tag comes after it.
+     *
+     * @param string $html  Rendered HTML.
+     * @param int    $start Where the content of the element starts.
+     *
+     * @return string|null
+     */
+    private function jsonAt(string $html, int $start): ?string
+    {
+        $start += strspn($html, " \t\r\n", $start);
+        if (strspn($html, '{[', $start, 1) === 0) {
+            return null;
+        }
+
+        $length = strlen($html);
+        $at = $start;
+        $depth = 0;
+        do {
+            $at += strcspn($html, '"{}[]', $at);
+            if ($at >= $length) {
+                return null;
+            }
+            $char = $html[$at++];
+            if ($char === '"') {
+                // To the quote that ends the string.
+                while (($at += strcspn($html, '"\\', $at)) < $length && $html[$at] === '\\') {
+                    $at += 2;
+                }
+                $at++;
+            } else {
+                $depth += $char === '{' || $char === '[' ? 1 : -1;
+            }
+        } while ($depth > 0);
+
+        return preg_match('/\G\s*</', $html, $next, 0, $at) === 1 ? substr($html, $start, $at - $start) : null;
     }
 
     /**
@@ -95,6 +152,7 @@ class IdeviceStateParser
      *   change its strings ("%22" inside a value, percent-encoded file names).
      * - XOR-obfuscated JSON (quick-questions, guess, crossword, sort…): legacy unescape(), then XOR 146
      *   per UTF-16 code unit, as eXeLearning's helpers.decrypt does.
+     * - JSON only escaped (rubric): legacy escape(), where an accent is %E1 and not UTF-8.
      * - URI-encoded JSON, accepted for compatibility.
      *
      * @param string $payload Text content of the DataGame element.
@@ -115,58 +173,70 @@ class IdeviceStateParser
             return $decoded['decodeError'] === null ? $decoded : $state;
         }
 
-        $decrypted = self::decryptDataGame($payload);
-        if ($decrypted !== null && preg_match('/^\s*[\[{]/', $decrypted) === 1) {
+        // Its start says if it is obfuscated, without decoding it all.
+        $obfuscated = preg_match('/^\s*[\[{]/', self::unescape(substr($payload, 0, 60), 146) ?? '') === 1;
+        $decrypted = $obfuscated ? self::unescape($payload, 146) : null;
+        if ($decrypted !== null) {
             // It is an obfuscated game: report its own error (truncated, damaged), not a URI-decoding one.
             return $this->decodeJson($decrypted, self::PATTERN_DATA_GAME);
         }
 
-        return $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
+        $state = $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
+        if ($state['decodeError'] === null && preg_match('/%u[0-9A-F]{4}/i', $payload) !== 1) {
+            return $state;
+        }
+        $escaped = $this->decodeJson(self::unescape($payload) ?? '', self::PATTERN_DATA_GAME);
+
+        return $escaped['decodeError'] === null ? $escaped : $state;
     }
 
     /**
-     * Undo eXeLearning's DataGame obfuscation: legacy JavaScript unescape() (%XX and %uXXXX), then XOR
-     * 146 on every UTF-16 code unit.
+     * Legacy JavaScript unescape() (%XX and %uXXXX), then XOR on every UTF-16 code unit: with 146 it undoes
+     * eXeLearning's DataGame obfuscation.
      *
-     * @param string $payload Obfuscated payload.
+     * @param string $payload Escaped payload.
+     * @param int    $key     Number the code units are XOR-ed with.
      *
      * @return string|null The UTF-8 text, or null when it is not such a payload.
      */
-    private static function decryptDataGame(string $payload): ?string
+    private static function unescape(string $payload, int $key = 0): ?string
     {
-        $units = [];
+        $text = '';
+        $high = null; // first half of a surrogate pair
         $length = strlen($payload);
         for ($i = 0; $i < $length; $i++) {
             $char = $payload[$i];
-            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && preg_match('/^[0-9A-Fa-f]{4}$/', substr($payload, $i + 2, 4)) === 1) {
-                $units[] = hexdec(substr($payload, $i + 2, 4));
+            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && strspn($payload, self::HEX, $i + 2, 4) === 4) {
+                $unit = hexdec(substr($payload, $i + 2, 4));
                 $i += 5;
-            } elseif ($char === '%' && $i + 2 < $length && preg_match('/^[0-9A-Fa-f]{2}$/', substr($payload, $i + 1, 2)) === 1) {
-                $units[] = hexdec(substr($payload, $i + 1, 2));
+            } elseif ($char === '%' && $i + 2 < $length && strspn($payload, self::HEX, $i + 1, 2) === 2) {
+                $unit = hexdec(substr($payload, $i + 1, 2));
                 $i += 2;
             } elseif (ord($char) < 0x80) {
-                $units[] = ord($char);
+                $unit = ord($char);
             } else {
                 return null; // escape() output is ASCII only
             }
-        }
 
-        // UTF-16 code units to UTF-8, pairing surrogates (no mbstring needed).
-        $text = '';
-        $count = count($units);
-        for ($i = 0; $i < $count; $i++) {
-            $unit = $units[$i] ^ 146;
-            if ($unit >= 0xD800 && $unit <= 0xDBFF && $i + 1 < $count) {
-                $low = $units[$i + 1] ^ 146;
-                if ($low >= 0xDC00 && $low <= 0xDFFF) {
-                    $unit = 0x10000 + (($unit - 0xD800) << 10) + ($low - 0xDC00);
-                    $i++;
+            // UTF-16 code units to UTF-8, pairing surrogates (no mbstring needed). A lone one (text cut through
+            // an emoji) is U+FFFD: JavaScript keeps going too.
+            $unit ^= $key;
+            if ($high !== null) {
+                $pair = $unit >= 0xDC00 && $unit <= 0xDFFF;
+                $text .= self::utf8($pair ? 0x10000 + (($high - 0xD800) << 10) + ($unit - 0xDC00) : 0xFFFD);
+                $high = null;
+                if ($pair) {
+                    continue;
                 }
             }
-            if ($unit >= 0xD800 && $unit <= 0xDFFF) {
-                $unit = 0xFFFD; // a lone surrogate (text cut through an emoji): JavaScript keeps going too
+            if ($unit >= 0xD800 && $unit <= 0xDBFF) {
+                $high = $unit;
+            } else {
+                $text .= self::utf8($unit >= 0xDC00 && $unit <= 0xDFFF ? 0xFFFD : $unit);
             }
-            $text .= self::utf8($unit);
+        }
+        if ($high !== null) {
+            $text .= self::utf8(0xFFFD);
         }
 
         return $text;

@@ -62,7 +62,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: ateeducacion/elpx-test-corpus
-          ref: v0.6.0
+          ref: v0.6.1
           path: elpx-test-corpus
           persist-credentials: false
 

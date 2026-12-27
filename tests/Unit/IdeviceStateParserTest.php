@@ -220,3 +220,87 @@ it(
         expect($cut['decodeError'])->not->toContain('UTF-8');
     }
 );
+
+it(
+    'reads plain games to the end of their element, whatever HTML their texts have',
+    function () {
+        $parser = new IdeviceStateParser();
+        $game = '{"instructions":"<div class=\"a\"><p>Une <strong>cada</strong> nube</p></div>","isScorm":1}';
+        $html = '<div class="x-IDevice"><div class="x-DataGame js-hidden">' . $game . '</div><p>{"after":1}</p></div>';
+        expect($parser->parse($html, ''))->toBe(
+            ['storagePattern' => 'data-game', 'data' => ['instructions' => '<div class="a"><p>Une <strong>cada</strong> nube</p></div>', 'isScorm' => 1], 'decodeError' => null]
+        );
+        expect($parser->parse('<div class="x-DataGame">{"a":1}', '{"b":2}')['data'])->toBe(['b' => 2]);
+
+        // A text with a tag that is not closed, with quotes and braces, and an element closed with another tag.
+        $texts = ['a' => '<div>x', 'b' => '<p title="}">Mira la foto</p><p>gato.jpg \\</p>', 'c' => [['{']]];
+        $game = json_encode($texts, JSON_UNESCAPED_SLASHES);
+        expect($parser->parse('<div><div class="x-DataGame"> ' . $game . ' </div><p>z</p></div>', '')['data'])->toBe($texts);
+        expect($parser->parse('<div class="x-DataGame">{"a":1}</p>', '')['data'])->toBe(['a' => 1]);
+        expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);
+
+        // Damaged data is reported.
+        foreach (['{"a":', '{"a":1}}', '{"a":"', '{"a":"\\', '{', '"a"x', ''] as $damaged) {
+            $state = $parser->parse('<div class="x-DataGame">' . $damaged . '</div>', '');
+            expect([$damaged, $state['storagePattern'], is_string($state['decodeError'])])->toBe([$damaged, 'data-game', true]);
+        }
+
+        // The entities of a text with tags are of its HTML; those of any other text are of the element.
+        $game = '{"a":"<p>di &quot;hola&quot; y usa &lt;b&gt;</p>","b":{"url":"?a=1&amp;b=2"},"c":"di &quot;hola&quot;","d":1,"e":["x<3 &amp; y","x<y &amp; z>2","a<br>&amp;","<img src=\\"a\\"> &amp;"]}';
+        expect($parser->parse('<div class="x-DataGame">' . $game . '</div>', '')['data'])->toBe(
+            ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>', 'b' => ['url' => '?a=1&b=2'], 'c' => 'di "hola"', 'd' => 1, 'e' => ['x<3 & y', 'x<y & z>2', 'a<br>&amp;', '<img src="a"> &amp;']]
+        );
+        expect($parser->parse('<div class="x-DataGame">{&quot;a&quot;:&quot;&lt;b&gt;&quot;}</div>', '')['data'])->toBe(['a' => '<b>']);
+    }
+);
+
+it(
+    'reads rubrics, which are escaped as JavaScript does but not obfuscated',
+    function () {
+        $parser = new IdeviceStateParser();
+        // escape('{"t":"Evaluación… 😀 100%"}')
+        $payload = '%7B%22t%22%3A%22Evaluaci%F3n%u2026%20%uD83D%uDE00%20100%25%22%7D';
+        expect($parser->parse('<div class="exe-rubrics-DataGame js-hidden" data-id="r">' . $payload . '</div>', '')['data'])
+            ->toBe(['t' => 'Evaluación… 😀 100%']);
+        // The same text in UTF-8, as encodeURIComponent() writes it.
+        expect($parser->parse('<div class="x-DataGame">%7B%22t%22%3A%22Evaluaci%C3%B3n%22%7D</div>', '')['data'])
+            ->toBe(['t' => 'Evaluación']);
+    }
+);
+
+it(
+    'does not join the words of two paragraphs into the name of a file',
+    function () {
+        $texts = [
+            '<p>Mira la foto</p><p>gato.jpg</p>',
+            '<p>content/resources/a.png</p><p>content/resources/b.png</p>',
+            'content/resources/a.png<br>content/resources/b.png',
+            '<strong>Mira la foto<br></strong>gato.jpg',
+            '<blockquote>foto</blockquote>gato.jpg',
+        ];
+        $html = '<div class="x-DataGame">' . json_encode(['cards' => $texts], JSON_UNESCAPED_SLASHES) . '</div>';
+        $state = (new IdeviceStateParser())->parse($html, '');
+        expect($state['data']['cards'])->toBe($texts);
+
+        $pages = [['id' => 'p', 'idevices' => [['id' => 'i', 'html' => $html] + $state]]];
+        $extractor = new AssetReferenceExtractor(['content/resources/a.png', 'content/resources/b.png']);
+        $references = array_column($extractor->findBrokenReferences($pages), 'reference');
+        expect(array_diff($references, ['gato.jpg', 'content/resources/a.png', 'content/resources/b.png']))->toBe([]);
+        expect(array_column($extractor->extract($pages), 'path'))
+            ->toBe(['content/resources/a.png', 'content/resources/b.png']);
+    }
+);
+
+it(
+    'reads a rubric with a large embedded image without storing each character',
+    function () {
+        $image = str_repeat('A', 3000000);
+        $html = '<div class="exe-rubrics-DataGame">%7B%22a%22%3A%22' . $image . '%F3%22%7D</div>';
+        $before = memory_get_usage();
+        $limit = ini_set('memory_limit', (string) (memory_get_usage(true) + 40000000));
+        $state = (new IdeviceStateParser())->parse($html, '');
+        ini_set('memory_limit', (string) $limit);
+        expect($state['data'] === ['a' => $image . 'ó'])->toBeTrue();
+        expect(memory_get_usage() - $before)->toBeLessThan(10000000);
+    }
+);
