@@ -220,3 +220,31 @@ it(
         expect($cut['decodeError'])->not->toContain('UTF-8');
     }
 );
+
+it(
+    'reads plain games to the end of their element, whatever HTML their texts have',
+    function () {
+        $parser = new IdeviceStateParser();
+        $game = '{"instructions":"<div class=\"a\"><p>Une <strong>cada</strong> nube</p></div>","isScorm":1}';
+        $html = '<div class="x-IDevice"><div class="x-DataGame js-hidden">' . $game . '</div><p>{"after":1}</p></div>';
+        // As eXeLearning, which takes the text of the element.
+        expect($parser->parse($html, ''))->toBe(
+            ['storagePattern' => 'data-game', 'data' => ['instructions' => 'Une cada nube', 'isScorm' => 1], 'decodeError' => null]
+        );
+        expect($parser->parse('<div class="x-DataGame">{"a":1}', '{"b":2}')['data'])->toBe(['b' => 2]);
+    }
+);
+
+it(
+    'reads rubrics, which are escaped as JavaScript does but not obfuscated',
+    function () {
+        $parser = new IdeviceStateParser();
+        // escape('{"t":"Evaluación… 😀 100%"}')
+        $payload = '%7B%22t%22%3A%22Evaluaci%F3n%u2026%20%uD83D%uDE00%20100%25%22%7D';
+        expect($parser->parse('<div class="exe-rubrics-DataGame js-hidden" data-id="r">' . $payload . '</div>', '')['data'])
+            ->toBe(['t' => 'Evaluación… 😀 100%']);
+        // The same text in UTF-8, as encodeURIComponent() writes it.
+        expect($parser->parse('<div class="x-DataGame">%7B%22t%22%3A%22Evaluaci%C3%B3n%22%7D</div>', '')['data'])
+            ->toBe(['t' => 'Evaluación']);
+    }
+);

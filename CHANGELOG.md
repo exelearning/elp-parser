@@ -6,6 +6,11 @@ This project follows Semantic Versioning for its public API.
 
 See the current pull requests and GitHub release notes for changes not yet published.
 
+### Fixed
+
+- The state of games kept as plain JSON (flip cards, before/after, drag and drop, relate, trivial, math operations, periodic table…) is read when a text of the game has HTML. It was cut at the first closing tag and reported as `invalid_idevice_state`.
+- The state of rubrics with accents or emoji is read.
+
 ## 1.1.2 - 2026-12-27
 
 ### Fixed

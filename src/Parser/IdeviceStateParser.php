@@ -59,7 +59,7 @@ class IdeviceStateParser
     }
 
     /**
-     * Extract DataGame state from htmlView: plain, XOR-obfuscated or URI-encoded JSON (see decodeDataGame).
+     * Extract DataGame state from htmlView: plain, XOR-obfuscated or escaped JSON (see decodeDataGame).
      *
      * @param string $html Rendered HTML.
      *
@@ -69,17 +69,29 @@ class IdeviceStateParser
     {
         if (
             preg_match(
-                '/<[^>]*class=("|\')[^"\']*DataGame[^"\']*\1[^>]*>(.*?)<\/[^>]+>/is',
+                '/<([a-z][a-z0-9]*)[^>]*class=("|\')[^"\']*DataGame[^"\']*\2[^>]*>/i',
                 $html,
-                $matches
+                $matches,
+                PREG_OFFSET_CAPTURE
             ) !== 1
         ) {
             return null;
         }
 
+        // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag, not at the first one.
+        $start = $end = $matches[0][1] + strlen($matches[0][0]);
+        $tag = '/<(\/?)' . $matches[1][0] . '\b[^>]*>/i';
+        for ($depth = 1, $next = $start; $depth > 0; $next = $end + strlen($matches[0][0])) {
+            if (preg_match($tag, $html, $matches, PREG_OFFSET_CAPTURE, $next) !== 1) {
+                return null;
+            }
+            $end = $matches[0][1];
+            $depth += $matches[1][0] === '' ? 1 : -1;
+        }
+
         $payload = trim(
             html_entity_decode(
-                strip_tags((string) ($matches[2] ?? '')),
+                strip_tags(substr($html, $start, $end - $start)),
                 ENT_QUOTES | ENT_HTML5,
                 'UTF-8'
             )
@@ -95,6 +107,7 @@ class IdeviceStateParser
      *   change its strings ("%22" inside a value, percent-encoded file names).
      * - XOR-obfuscated JSON (quick-questions, guess, crossword, sort…): legacy unescape(), then XOR 146
      *   per UTF-16 code unit, as eXeLearning's helpers.decrypt does.
+     * - JSON only escaped (rubric): legacy escape(), where an accent is %E1 and not UTF-8.
      * - URI-encoded JSON, accepted for compatibility.
      *
      * @param string $payload Text content of the DataGame element.
@@ -115,24 +128,31 @@ class IdeviceStateParser
             return $decoded['decodeError'] === null ? $decoded : $state;
         }
 
-        $decrypted = self::decryptDataGame($payload);
+        $decrypted = self::unescape($payload, 146);
         if ($decrypted !== null && preg_match('/^\s*[\[{]/', $decrypted) === 1) {
             // It is an obfuscated game: report its own error (truncated, damaged), not a URI-decoding one.
             return $this->decodeJson($decrypted, self::PATTERN_DATA_GAME);
         }
 
-        return $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
+        $state = $this->decodeJson(rawurldecode($payload), self::PATTERN_DATA_GAME);
+        if ($state['decodeError'] === null && preg_match('/%u[0-9A-F]{4}/i', $payload) !== 1) {
+            return $state;
+        }
+        $escaped = $this->decodeJson(self::unescape($payload) ?? '', self::PATTERN_DATA_GAME);
+
+        return $escaped['decodeError'] === null ? $escaped : $state;
     }
 
     /**
-     * Undo eXeLearning's DataGame obfuscation: legacy JavaScript unescape() (%XX and %uXXXX), then XOR
-     * 146 on every UTF-16 code unit.
+     * Legacy JavaScript unescape() (%XX and %uXXXX), then XOR on every UTF-16 code unit: with 146 it undoes
+     * eXeLearning's DataGame obfuscation.
      *
-     * @param string $payload Obfuscated payload.
+     * @param string $payload Escaped payload.
+     * @param int    $key     Number the code units are XOR-ed with.
      *
      * @return string|null The UTF-8 text, or null when it is not such a payload.
      */
-    private static function decryptDataGame(string $payload): ?string
+    private static function unescape(string $payload, int $key = 0): ?string
     {
         $units = [];
         $length = strlen($payload);
@@ -155,9 +175,9 @@ class IdeviceStateParser
         $text = '';
         $count = count($units);
         for ($i = 0; $i < $count; $i++) {
-            $unit = $units[$i] ^ 146;
+            $unit = $units[$i] ^ $key;
             if ($unit >= 0xD800 && $unit <= 0xDBFF && $i + 1 < $count) {
-                $low = $units[$i + 1] ^ 146;
+                $low = $units[$i + 1] ^ $key;
                 if ($low >= 0xDC00 && $low <= 0xDFFF) {
                     $unit = 0x10000 + (($unit - 0xD800) << 10) + ($low - 0xDC00);
                     $i++;

@@ -140,9 +140,6 @@ const CORPUS_OWN_FINDINGS = [
 /** Where elp-parser's verdict differs from eXeLearning's on purpose: a broken reference, parent or link is an error. */
 const CORPUS_STRICTER = ['edge/missing-resource', 'edge/orphan-parent', 'edge/broken-internal-link'];
 
-/** Correct packages with a game whose state elp-parser cannot decode yet: it warns with invalid_idevice_state. */
-const CORPUS_UNDECODED = ['valid/all-idevices', 'valid/oa-con-evaluacion', 'valid/game-trivial-video'];
-
 /** Invalid packages validate() accepts: it does not check what is wrong in them. */
 const CORPUS_LAXER = [
     'invalid/corrupted-resource',
@@ -231,9 +228,6 @@ it(
 
             // Nothing beyond what the corpus expects, apart from elp-parser's own completeness findings.
             $allowed = array_merge(CORPUS_OWN_FINDINGS, ...array_map(static fn (string $code): array => CORPUS_CODES[$code] ?? [], $codes));
-            if (in_array($case['id'], CORPUS_UNDECODED, true)) {
-                $allowed[] = 'invalid_idevice_state';
-            }
             $reported = array_map(
                 static fn ($diagnostic): string => $diagnostic->getCode(),
                 array_merge($result->errors(), $result->warnings())
@@ -252,7 +246,7 @@ it(
         }
 
         // Every id this suite names exists, so a renamed case cannot drop out of these lists unseen.
-        foreach ([...CORPUS_STRICTER, ...CORPUS_LAXER, ...CORPUS_UNDECODED] as $id) {
+        foreach ([...CORPUS_STRICTER, ...CORPUS_LAXER] as $id) {
             corpusCase($index, $id);
         }
         foreach (['edge/wrapped-in-folder', 'edge/nested-package'] as $id) {
