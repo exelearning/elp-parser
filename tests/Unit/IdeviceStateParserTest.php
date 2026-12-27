@@ -235,6 +235,10 @@ it(
         // A text with a tag that is not closed, and an element closed with another tag: up to the first closing tag.
         expect($parser->parse('<div><div class="x-DataGame">{"a":"<div>x"}</div><p>z</p></div>', '')['data'])->toBe(['a' => 'x']);
         expect($parser->parse('<div class="x-DataGame">{"a":1}</p>', '')['data'])->toBe(['a' => 1]);
+        // Entities are of the HTML of the texts, unless all the JSON is escaped.
+        $texts = ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>'];
+        expect($parser->parse('<div class="x-DataGame">' . json_encode($texts) . '</div>', '')['data'])->toBe($texts);
+        expect($parser->parse('<div class="x-DataGame">{&quot;a&quot;:&quot;&lt;b&gt;&quot;}</div>', '')['data'])->toBe(['a' => '<b>']);
         // Data inside other tags, or followed by one.
         expect($parser->parse('<div class="x-DataGame"><p>{"a":"<b>x</b>"}</p></div>', '')['data'])->toBe(['a' => 'x']);
         expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);
