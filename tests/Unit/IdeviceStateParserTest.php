@@ -227,15 +227,17 @@ it(
         $parser = new IdeviceStateParser();
         $game = '{"instructions":"<div class=\"a\"><p>Une <strong>cada</strong> nube</p></div>","isScorm":1}';
         $html = '<div class="x-IDevice"><div class="x-DataGame js-hidden">' . $game . '</div><p>{"after":1}</p></div>';
-        // As eXeLearning, which takes the text of the element.
         expect($parser->parse($html, ''))->toBe(
-            ['storagePattern' => 'data-game', 'data' => ['instructions' => 'Une cada nube', 'isScorm' => 1], 'decodeError' => null]
+            ['storagePattern' => 'data-game', 'data' => ['instructions' => '<div class="a"><p>Une <strong>cada</strong> nube</p></div>', 'isScorm' => 1], 'decodeError' => null]
         );
         expect($parser->parse('<div class="x-DataGame">{"a":1}', '{"b":2}')['data'])->toBe(['b' => 2]);
 
         // A text with a tag that is not closed, and an element closed with another tag: up to the first closing tag.
         expect($parser->parse('<div><div class="x-DataGame">{"a":"<div>x"}</div><p>z</p></div>', '')['data'])->toBe(['a' => 'x']);
         expect($parser->parse('<div class="x-DataGame">{"a":1}</p>', '')['data'])->toBe(['a' => 1]);
+        // Data inside other tags, or followed by one.
+        expect($parser->parse('<div class="x-DataGame"><p>{"a":"<b>x</b>"}</p></div>', '')['data'])->toBe(['a' => 'x']);
+        expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);
         $damaged = $parser->parse('<div class="x-DataGame">{"a":</p>', '');
         expect($damaged['storagePattern'])->toBe('data-game');
         expect($damaged['decodeError'])->toStartWith('Syntax error');
@@ -263,10 +265,12 @@ it(
             '<p>Mira la foto</p><p>gato.jpg</p>',
             '<p>content/resources/a.png</p><p>content/resources/b.png</p>',
             'content/resources/a.png<br>content/resources/b.png',
+            '<strong>Mira la foto<br></strong>gato.jpg',
+            '<blockquote>foto</blockquote>gato.jpg',
         ];
         $html = '<div class="x-DataGame">' . json_encode(['cards' => $texts], JSON_UNESCAPED_SLASHES) . '</div>';
         $state = (new IdeviceStateParser())->parse($html, '');
-        expect($state['data']['cards'][0])->toBe("Mira la foto\ngato.jpg");
+        expect($state['data']['cards'])->toBe($texts);
 
         $pages = [['id' => 'p', 'idevices' => [['id' => 'i', 'html' => $html] + $state]]];
         $extractor = new AssetReferenceExtractor(['content/resources/a.png', 'content/resources/b.png']);

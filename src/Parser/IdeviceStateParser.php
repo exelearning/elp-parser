@@ -83,22 +83,19 @@ class IdeviceStateParser
             return null;
         }
 
-        // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag. The first
-        // closing tag is the end only if a text has a tag that is not closed.
-        $ends = [$this->elementEnd($html, $matches[1][0], $start), $closing[0][1]];
-        $states = [];
-        foreach ($ends as $end) {
-            // A new line, as JSON writes it, between the paragraphs of a text: without their tags they would be one word.
-            $content = substr($html, $start, $end - $start);
-            $payload = preg_replace('~(?:</(?:p|div|li|[uo]l|h[1-6]|t[a-z]+)>|<br\b[^>]*>)(?!"|</)~i', '\\\\n$0', $content);
-            $payload = html_entity_decode(strip_tags((string) $payload), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $states[] = $state = $this->decodeDataGame(trim($payload));
+        // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag. If that is
+        // not JSON, a text has a tag that is not closed or the data is inside other tags: without tags, to that
+        // closing tag or to the first one.
+        $content = substr($html, $start, $this->elementEnd($html, $matches[1][0], $start) - $start);
+        $first = substr($html, $start, $closing[0][1] - $start);
+        foreach ([$content, strip_tags($content), strip_tags($first)] as $payload) {
+            $state = $this->decodeDataGame(trim(html_entity_decode($payload, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
             if ($state['decodeError'] === null) {
-                return $state;
+                break;
             }
         }
 
-        return $states[0];
+        return $state;
     }
 
     /**
