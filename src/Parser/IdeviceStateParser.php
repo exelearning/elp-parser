@@ -92,7 +92,7 @@ class IdeviceStateParser
             if ($state['decodeError'] === null) {
                 array_walk_recursive($state['data'], static function (&$value): void {
                     // Entities are of the HTML of a text, or of the element when the text has none.
-                    if (is_string($value) && strip_tags($value) === $value) {
+                    if (is_string($value) && preg_match('/<\/?[a-z][^<>]*>/i', $value) !== 1) {
                         $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     }
                 });
