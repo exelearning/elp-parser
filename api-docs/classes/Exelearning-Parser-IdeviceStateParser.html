@@ -215,6 +215,12 @@
         &nbsp;: mixed&nbsp;= &#039;standard-json&#039;                            </span>
 </dt>
 
+            <dt class="phpdocumentor-table-of-contents__entry -constant -private">
+    <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#constant_HEX">HEX</a>
+    <span>
+        &nbsp;: mixed&nbsp;= &#039;0123456789ABCDEFabcdef&#039;                            </span>
+</dt>
+
     </dl>
 
 
@@ -247,19 +253,11 @@
 <dd>Decode JSON while preserving a stable pattern and error description.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
-    <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#method_decryptDataGame">decryptDataGame()</a>
-    <span>
-                                &nbsp;: string|null    </span>
-</dt>
-<dd>Undo eXeLearning&#039;s DataGame obfuscation: legacy JavaScript unescape() (%XX and %uXXXX), then XOR
-146 on every UTF-16 code unit.</dd>
-
-            <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#method_extractDataGame">extractDataGame()</a>
     <span>
                                 &nbsp;: array{storagePattern: string, data: mixed, decodeError: ?string}|null    </span>
 </dt>
-<dd>Extract DataGame state from htmlView: plain, XOR-obfuscated or URI-encoded JSON (see decodeDataGame).</dd>
+<dd>Extract DataGame state from htmlView: plain, XOR-obfuscated or escaped JSON (see decodeDataGame).</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#method_extractEmbeddedJson">extractEmbeddedJson()</a>
@@ -267,6 +265,21 @@
                                 &nbsp;: array{storagePattern: string, data: mixed, decodeError: ?string}|null    </span>
 </dt>
 <dd>Extract JSON embedded in the interactive-video HTML payload.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#method_jsonAt">jsonAt()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>The JSON object or array that starts there, when only a tag comes after it.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#method_unescape">unescape()</a>
+    <span>
+                                &nbsp;: string|null    </span>
+</dt>
+<dd>Legacy JavaScript unescape() (%XX and %uXXXX), then XOR on every UTF-16 code unit: with 146 it undoes
+eXeLearning&#039;s DataGame obfuscation.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Parser-IdeviceStateParser.html#method_utf8">utf8()</a>
@@ -406,6 +419,36 @@
 
         
     </article>
+                    <article class="phpdocumentor-element -constant -private ">
+    <h4 class="phpdocumentor-element__name" id="constant_HEX">
+        HEX
+        <a href="classes/Exelearning-Parser-IdeviceStateParser.html#constant_HEX" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">27</span>
+
+    </aside>
+
+    
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">HEX</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;0123456789ABCDEFabcdef&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
             </section>
 
         
@@ -430,7 +473,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">35</span>
+    <span class="phpdocumentor-element-found-in__line">37</span>
 
     </aside>
 
@@ -490,7 +533,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">104</span>
+    <span class="phpdocumentor-element-found-in__line">162</span>
 
     </aside>
 
@@ -508,6 +551,7 @@
 change its strings (&quot;%22&quot; inside a value, percent-encoded file names).</li>
 <li>XOR-obfuscated JSON (quick-questions, guess, crossword, sort…): legacy unescape(), then XOR 146
 per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
+<li>JSON only escaped (rubric): legacy escape(), where an accent is %E1 and not UTF-8.</li>
 <li>URI-encoded JSON, accepted for compatibility.</li>
 </ul>
 </section>
@@ -549,7 +593,7 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">240</span>
+    <span class="phpdocumentor-element-found-in__line">310</span>
 
     </aside>
 
@@ -599,62 +643,6 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
         class="phpdocumentor-element
             -method
             -private
-                                    -static                    "
->
-    <h4 class="phpdocumentor-element__name" id="method_decryptDataGame">
-        decryptDataGame()
-        <a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_decryptDataGame" class="headerlink"><i class="fas fa-link"></i></a>
-
-    </h4>
-    <aside class="phpdocumentor-element-found-in">
-    <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
-    :
-    <span class="phpdocumentor-element-found-in__line">135</span>
-
-    </aside>
-
-        <p class="phpdocumentor-summary">Undo eXeLearning&#039;s DataGame obfuscation: legacy JavaScript unescape() (%XX and %uXXXX), then XOR
-146 on every UTF-16 code unit.</p>
-
-    <code class="phpdocumentor-code phpdocumentor-signature ">
-    <span class="phpdocumentor-signature__visibility">private</span>
-            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">decryptDataGame</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$payload</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
-
-    <div class="phpdocumentor-label-line">
-        </div>
-    
-    
-        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
-    <dl class="phpdocumentor-argument-list">
-                    <dt class="phpdocumentor-argument-list__entry">
-                <span class="phpdocumentor-argument-list__argument__name">$payload</span>
-                : <span class="phpdocumentor-argument-list__argument__type">string</span>
-                            </dt>
-            <dd class="phpdocumentor-argument-list__definition">
-                    <section class="phpdocumentor-description"><p>Obfuscated payload.</p>
-</section>
-
-            </dd>
-            </dl>
-
-    
-
-        
-    
-            <section>
-        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
-        <span class="phpdocumentor-signature__response_type">string|null</span>
-                    &mdash;
-                <section class="phpdocumentor-description"><p>The UTF-8 text, or null when it is not such a payload.</p>
-</section>
-
-            </section>
-
-</article>
-                    <article
-        class="phpdocumentor-element
-            -method
-            -private
                                                         "
 >
     <h4 class="phpdocumentor-element__name" id="method_extractDataGame">
@@ -665,11 +653,11 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">68</span>
+    <span class="phpdocumentor-element-found-in__line">70</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">Extract DataGame state from htmlView: plain, XOR-obfuscated or URI-encoded JSON (see decodeDataGame).</p>
+        <p class="phpdocumentor-summary">Extract DataGame state from htmlView: plain, XOR-obfuscated or escaped JSON (see decodeDataGame).</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">private</span>
@@ -716,7 +704,7 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">205</span>
+    <span class="phpdocumentor-element-found-in__line">275</span>
 
     </aside>
 
@@ -757,6 +745,131 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
         class="phpdocumentor-element
             -method
             -private
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_jsonAt">
+        jsonAt()
+        <a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_jsonAt" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">118</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The JSON object or array that starts there, when only a tag comes after it.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">jsonAt</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$html</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$start</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$html</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Rendered HTML.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$start</span>
+                : <span class="phpdocumentor-argument-list__argument__type">int</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Where the content of the element starts.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                    -static                    "
+>
+    <h4 class="phpdocumentor-element__name" id="method_unescape">
+        unescape()
+        <a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_unescape" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">202</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Legacy JavaScript unescape() (%XX and %uXXXX), then XOR on every UTF-16 code unit: with 146 it undoes
+eXeLearning&#039;s DataGame obfuscation.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+            <span class="phpdocumentor-signature__static">static</span>        <span class="phpdocumentor-signature__name">unescape</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$payload</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$key</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">0</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string|null</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$payload</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Escaped payload.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$key</span>
+                : <span class="phpdocumentor-argument-list__argument__type">int</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">0</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Number the code units are XOR-ed with.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string|null</span>
+                    &mdash;
+                <section class="phpdocumentor-description"><p>The UTF-8 text, or null when it is not such a payload.</p>
+</section>
+
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
                                     -static                    "
 >
     <h4 class="phpdocumentor-element__name" id="method_utf8">
@@ -767,7 +880,7 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Parser/IdeviceStateParser.php"><a href="files/src-parser-idevicestateparser.html"><abbr title="src/Parser/IdeviceStateParser.php">IdeviceStateParser.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">182</span>
+    <span class="phpdocumentor-element-found-in__line">252</span>
 
     </aside>
 
@@ -829,6 +942,7 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
                                                     <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#constant_PATTERN_EMBEDDED_JSON">PATTERN_EMBEDDED_JSON</a></li>
                                                     <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#constant_PATTERN_HTML_ONLY">PATTERN_HTML_ONLY</a></li>
                                                     <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#constant_PATTERN_STANDARD_JSON">PATTERN_STANDARD_JSON</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#constant_HEX">HEX</a></li>
                                             </ul>
                 </li>
             
@@ -839,9 +953,10 @@ per UTF-16 code unit, as eXeLearning's helpers.decrypt does.</li>
                                             <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_parse">parse()</a></li>
                                             <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_decodeDataGame">decodeDataGame()</a></li>
                                             <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_decodeJson">decodeJson()</a></li>
-                                            <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_decryptDataGame">decryptDataGame()</a></li>
                                             <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_extractDataGame">extractDataGame()</a></li>
                                             <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_extractEmbeddedJson">extractEmbeddedJson()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_jsonAt">jsonAt()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_unescape">unescape()</a></li>
                                             <li class=""><a href="classes/Exelearning-Parser-IdeviceStateParser.html#method_utf8">utf8()</a></li>
                                     </ul>
             </li>

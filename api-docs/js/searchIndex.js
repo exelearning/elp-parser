@@ -1578,18 +1578,23 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AextractDataGame\u0028\u0029",
             "name": "extractDataGame",
-            "summary": "Extract\u0020DataGame\u0020state\u0020from\u0020htmlView\u003A\u0020plain,\u0020XOR\u002Dobfuscated\u0020or\u0020URI\u002Dencoded\u0020JSON\u0020\u0028see\u0020decodeDataGame\u0029.",
+            "summary": "Extract\u0020DataGame\u0020state\u0020from\u0020htmlView\u003A\u0020plain,\u0020XOR\u002Dobfuscated\u0020or\u0020escaped\u0020JSON\u0020\u0028see\u0020decodeDataGame\u0029.",
             "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_extractDataGame"
+        },                {
+            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AjsonAt\u0028\u0029",
+            "name": "jsonAt",
+            "summary": "The\u0020JSON\u0020object\u0020or\u0020array\u0020that\u0020starts\u0020there,\u0020when\u0020only\u0020a\u0020tag\u0020comes\u0020after\u0020it.",
+            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_jsonAt"
         },                {
             "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AdecodeDataGame\u0028\u0029",
             "name": "decodeDataGame",
             "summary": "Decode\u0020a\u0020DataGame\u0020payload\u0020in\u0020the\u0020forms\u0020eXeLearning\u0020writes,\u0020most\u0020specific\u0020first.",
             "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_decodeDataGame"
         },                {
-            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AdecryptDataGame\u0028\u0029",
-            "name": "decryptDataGame",
-            "summary": "Undo\u0020eXeLearning\u0027s\u0020DataGame\u0020obfuscation\u003A\u0020legacy\u0020JavaScript\u0020unescape\u0028\u0029\u0020\u0028\u0025XX\u0020and\u0020\u0025uXXXX\u0029,\u0020then\u0020XOR\n146\u0020on\u0020every\u0020UTF\u002D16\u0020code\u0020unit.",
-            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_decryptDataGame"
+            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003Aunescape\u0028\u0029",
+            "name": "unescape",
+            "summary": "Legacy\u0020JavaScript\u0020unescape\u0028\u0029\u0020\u0028\u0025XX\u0020and\u0020\u0025uXXXX\u0029,\u0020then\u0020XOR\u0020on\u0020every\u0020UTF\u002D16\u0020code\u0020unit\u003A\u0020with\u0020146\u0020it\u0020undoes\neXeLearning\u0027s\u0020DataGame\u0020obfuscation.",
+            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#method_unescape"
         },                {
             "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003Autf8\u0028\u0029",
             "name": "utf8",
@@ -1625,6 +1630,11 @@ Search.appendIndex(
             "name": "PATTERN_HTML_ONLY",
             "summary": "",
             "url": "classes/Exelearning-Parser-IdeviceStateParser.html#constant_PATTERN_HTML_ONLY"
+        },                {
+            "fqsen": "\\Exelearning\\Parser\\IdeviceStateParser\u003A\u003AHEX",
+            "name": "HEX",
+            "summary": "",
+            "url": "classes/Exelearning-Parser-IdeviceStateParser.html#constant_HEX"
         },                {
             "fqsen": "\\Exelearning\\Parser\\LegacyParser",
             "name": "LegacyParser",
