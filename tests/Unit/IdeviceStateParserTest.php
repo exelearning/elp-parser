@@ -255,3 +255,34 @@ it(
             ->toBe(['t' => 'Evaluación']);
     }
 );
+
+it(
+    'does not join the words of two paragraphs into the name of a file',
+    function () {
+        $texts = [
+            '<p>Mira la foto</p><p>gato.jpg</p>',
+            '<p>content/resources/a.png</p><p>content/resources/b.png</p>',
+            'content/resources/a.png<br>content/resources/b.png',
+        ];
+        $html = '<div class="x-DataGame">' . json_encode(['cards' => $texts], JSON_UNESCAPED_SLASHES) . '</div>';
+        $state = (new IdeviceStateParser())->parse($html, '');
+        expect($state['data']['cards'][0])->toBe("Mira la foto\ngato.jpg");
+
+        $pages = [['id' => 'p', 'idevices' => [['id' => 'i', 'html' => $html] + $state]]];
+        $extractor = new AssetReferenceExtractor(['content/resources/a.png', 'content/resources/b.png']);
+        $references = array_column($extractor->findBrokenReferences($pages), 'reference');
+        expect(array_diff($references, ['gato.jpg', 'content/resources/a.png', 'content/resources/b.png']))->toBe([]);
+        expect(array_column($extractor->extract($pages), 'path'))
+            ->toBe(['content/resources/a.png', 'content/resources/b.png']);
+    }
+);
+
+it(
+    'reads a page with a very long tag name in linear time',
+    function () {
+        $html = '<' . str_repeat('a', 200000) . '><div class="x-DataGame">{"a":1}</div>';
+        $start = microtime(true);
+        expect((new IdeviceStateParser())->parse($html, '')['data'])->toBe(['a' => 1]);
+        expect(microtime(true) - $start)->toBeLessThan(2.0);
+    }
+);

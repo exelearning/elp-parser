@@ -69,7 +69,7 @@ class IdeviceStateParser
     {
         if (
             preg_match(
-                '/<([a-z][a-z0-9]*)[^>]*class=("|\')[^"\']*DataGame[^"\']*\2[^>]*>/i',
+                '/<([a-z][a-z0-9]*+)[^>]*class=("|\')[^"\']*DataGame[^"\']*\2[^>]*>/i',
                 $html,
                 $matches,
                 PREG_OFFSET_CAPTURE
@@ -88,7 +88,10 @@ class IdeviceStateParser
         $ends = [$this->elementEnd($html, $matches[1][0], $start), $closing[0][1]];
         $states = [];
         foreach ($ends as $end) {
-            $payload = html_entity_decode(strip_tags(substr($html, $start, $end - $start)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            // A new line, as JSON writes it, between the paragraphs of a text: without their tags they would be one word.
+            $content = substr($html, $start, $end - $start);
+            $payload = preg_replace('~(?:</(?:p|div|li|[uo]l|h[1-6]|t[a-z]+)>|<br\b[^>]*>)(?!"|</)~i', '\\\\n$0', $content);
+            $payload = html_entity_decode(strip_tags((string) $payload), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $states[] = $state = $this->decodeDataGame(trim($payload));
             if ($state['decodeError'] === null) {
                 return $state;
