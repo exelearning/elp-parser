@@ -239,6 +239,10 @@ it(
         $texts = ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>'];
         expect($parser->parse('<div class="x-DataGame">' . json_encode($texts) . '</div>', '')['data'])->toBe($texts);
         expect($parser->parse('<div class="x-DataGame">{&quot;a&quot;:&quot;&lt;b&gt;&quot;}</div>', '')['data'])->toBe(['a' => '<b>']);
+        // Written by a browser: with no tags, the entities are of the element.
+        expect($parser->parse('<div class="x-DataGame">{"a":"&lt;p&gt;Sol &amp; luna&lt;/p&gt;"}</div>', '')['data'])
+            ->toBe(['a' => '<p>Sol & luna</p>']);
+        expect($parser->parse('<div class="x-DataGame">{"a":"di &quot;hola&quot;"}</div>', '')['data'])->toBe(['a' => 'di &quot;hola&quot;']);
         // Data inside other tags, or followed by one.
         expect($parser->parse('<div class="x-DataGame"><p>{"a":"<b>x</b>"}</p></div>', '')['data'])->toBe(['a' => 'x']);
         expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);

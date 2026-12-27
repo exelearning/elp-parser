@@ -84,11 +84,14 @@ class IdeviceStateParser
         }
 
         // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag. If that is
-        // not JSON, it is escaped, inside other tags, or a text has a tag that is not closed: then, its text up to
-        // that closing tag or to the first one.
+        // not JSON, the data is inside other tags or a text has a tag that is not closed: then, the text of the
+        // element up to that closing tag or to the first one. Without tags, the entities are of the element.
         $content = substr($html, $start, $this->elementEnd($html, $matches[1][0], $start) - $start);
         $text = static fn (string $part): string => html_entity_decode(strip_tags($part), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        foreach ([$content, $text($content), $text(substr($html, $start, $closing[0][1] - $start))] as $payload) {
+        $payloads = strip_tags($content) === $content
+            ? [$text($content), $content]
+            : [$content, $text($content), $text(substr($html, $start, $closing[0][1] - $start))];
+        foreach ($payloads as $payload) {
             $state = $this->decodeDataGame(trim($payload));
             if ($state['decodeError'] === null) {
                 break;
