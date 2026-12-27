@@ -229,10 +229,44 @@
 </h4>
 <dl class="phpdocumentor-table-of-contents">
             <dt class="phpdocumentor-table-of-contents__entry -constant -private">
-    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_ASSET_PATTERN">ASSET_PATTERN</a>
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_EXTENSION">EXTENSION</a>
     <span>
-        &nbsp;: mixed&nbsp;= &#039;/(?:\{\{context_path\}\}\/)?&#039; . &#039;([^\s&quot;\&#039;&lt;&gt;(),...                            </span>
+        &nbsp;: mixed&nbsp;= &#039;\.(?:png|jpe?g|gif|svg|webp|bmp|mp3|wav|ogg|m4...                            </span>
 </dt>
+
+            <dt class="phpdocumentor-table-of-contents__entry -constant -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_LIST_ITEM">LIST_ITEM</a>
+    <span>
+        &nbsp;: mixed&nbsp;= &#039;(?:&#039; . self::EXTENSION . &#039;|\.(?:avif|apng|ico|...                            </span>
+</dt>
+<dd>The end of a name in a list of files, also of other types.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -constant -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NAME_END">NAME_END</a>
+    <span>
+        &nbsp;: mixed&nbsp;= self::EXTENSION . &#039;(?!\w|[.-]\w)&#039;                            </span>
+</dt>
+<dd>The extension and the end of the name: not the .doc of a MIME type nor the .jpg of a.jpg.avif.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -constant -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NOT_OF_PACKAGE">NOT_OF_PACKAGE</a>
+    <span>
+        &nbsp;: mixed&nbsp;= &#039;#^[a-z][a-z0-9+.-]*:|^//|^/v\d[\w.-]*/files/&#039;...                            </span>
+</dt>
+<dd>Another site, a file of the editor (/v4.0.6/files/...), or a page with a name in its query, but not a path.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -constant -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_PATH_START">PATH_START</a>
+    <span>
+        &nbsp;: mixed&nbsp;= &#039;(?:/?\{\{context_path\}\}/|(?:\.{0,2}/)*+(?:co...                            </span>
+</dt>
+
+            <dt class="phpdocumentor-table-of-contents__entry -constant -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_URL_ATTRIBUTE">URL_ATTRIBUTE</a>
+    <span>
+        &nbsp;: mixed&nbsp;= &#039;/(?:\s|xlink:)(?:(?:src|href|poster)\s*=\s*|da...                            </span>
+</dt>
+<dd>What comes before the value of an attribute that holds a URL, also in HTML inside JSON.</dd>
 
     </dl>
 
@@ -298,11 +332,25 @@
 <dd>Recursively collect string values from decoded JSON properties.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
-    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractCandidatesFromString">extractCandidatesFromString()</a>
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_decodeText">decodeText()</a>
     <span>
-                                &nbsp;: array&lt;int, string&gt;    </span>
+                                &nbsp;: string    </span>
 </dt>
-<dd>Extract package-like asset reference candidates from arbitrary text.</dd>
+<dd>Decode the entities, the escaped slashes and the percent-encoded HTML of some games, without embedded files.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_eachWord">eachWord()</a>
+    <span>
+                                &nbsp;: void    </span>
+</dt>
+<dd>Visit the words of a text that have a dot.</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractBrokenFromString">extractBrokenFromString()</a>
+    <span>
+                                &nbsp;: array&lt;string, bool&gt;    </span>
+</dt>
+<dd>Extract the references of a string to files that are not in the package.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractPathsFromString">extractPathsFromString()</a>
@@ -319,6 +367,13 @@
 <dd>Normalize a package path without allowing it to move above the archive root.</dd>
 
             <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_replaceWholeNames">replaceWholeNames()</a>
+    <span>
+                                &nbsp;: string    </span>
+</dt>
+<dd>Find the names with spaces, quotes or parentheses, which fill a value, an attribute or a url().</dd>
+
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
     <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_resolveArchivePath">resolveArchivePath()</a>
     <span>
                                 &nbsp;: string|null    </span>
@@ -332,6 +387,13 @@
 </dt>
 <dd>Resolve an uncached asset reference against archive entries.</dd>
 
+            <dt class="phpdocumentor-table-of-contents__entry -method -private">
+    <a class="" href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_textBefore">textBefore()</a>
+    <span>
+                                &nbsp;: string    </span>
+</dt>
+<dd>Get the end of the text before an offset, without the indentation.</dd>
+
     </dl>
 
 
@@ -344,9 +406,9 @@
 
         </h3>
                     <article class="phpdocumentor-element -constant -private ">
-    <h4 class="phpdocumentor-element__name" id="constant_ASSET_PATTERN">
-        ASSET_PATTERN
-        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_ASSET_PATTERN" class="headerlink"><i class="fas fa-link"></i></a>
+    <h4 class="phpdocumentor-element__name" id="constant_EXTENSION">
+        EXTENSION
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_EXTENSION" class="headerlink"><i class="fas fa-link"></i></a>
 
     </h4>
 
@@ -362,8 +424,162 @@
     <code class="phpdocumentor-signature phpdocumentor-code ">
     <span class="phpdocumentor-signature__visibility">private</span>
         <span class="phpdocumentor-signature__type">mixed</span>
-    <span class="phpdocumentor-signature__name">ASSET_PATTERN</span>
-    = <span class="phpdocumentor-signature__default-value">&#039;/(?:\{\{context_path\}\}\/)?&#039; . &#039;([^\s&quot;\&#039;&lt;&gt;(),]+\.(?:png|jpe?g|gif|svg|webp|bmp|mp3|wav|ogg|m4a|mp4|webm|ogv|&#039; . &#039;pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip)(?:[?#][^\s&quot;\&#039;&lt;&gt;(),]*)?)/iu&#039;</span>
+    <span class="phpdocumentor-signature__name">EXTENSION</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;\.(?:png|jpe?g|gif|svg|webp|bmp|mp3|wav|ogg|m4a|mp4|webm|ogv|&#039; . &#039;pdf|docx?|xlsx?|pptx?|odt|ods|odp|zip)&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
+                    <article class="phpdocumentor-element -constant -private ">
+    <h4 class="phpdocumentor-element__name" id="constant_LIST_ITEM">
+        LIST_ITEM
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_LIST_ITEM" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">37</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The end of a name in a list of files, also of other types.</p>
+
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">LIST_ITEM</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;(?:&#039; . self::EXTENSION . &#039;|\.(?:avif|apng|ico|html?|css|js|json|txt|vtt|srt|woff2?|ttf|otf))[\s,]&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
+                    <article class="phpdocumentor-element -constant -private ">
+    <h4 class="phpdocumentor-element__name" id="constant_NAME_END">
+        NAME_END
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NAME_END" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">32</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">The extension and the end of the name: not the .doc of a MIME type nor the .jpg of a.jpg.avif.</p>
+
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">NAME_END</span>
+    = <span class="phpdocumentor-signature__default-value">self::EXTENSION . &#039;(?!\w|[.-]\w)&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
+                    <article class="phpdocumentor-element -constant -private ">
+    <h4 class="phpdocumentor-element__name" id="constant_NOT_OF_PACKAGE">
+        NOT_OF_PACKAGE
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NOT_OF_PACKAGE" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">43</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Another site, a file of the editor (/v4.0.6/files/...), or a page with a name in its query, but not a path.</p>
+
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">NOT_OF_PACKAGE</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;#^[a-z][a-z0-9+.-]*:|^//|^/v\d[\w.-]*/files/&#039; . &#039;|^[^?\#]*\.html?[?\#](?!.*(?:\{\{context_path\}\}|content|resources)/)#is&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
+                    <article class="phpdocumentor-element -constant -private ">
+    <h4 class="phpdocumentor-element__name" id="constant_PATH_START">
+        PATH_START
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_PATH_START" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">34</span>
+
+    </aside>
+
+    
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">PATH_START</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;(?:/?\{\{context_path\}\}/|(?:\.{0,2}/)*+(?:content|resources)/(?=\S))&#039;</span>
+</code>
+
+
+    
+    
+    
+
+        
+    </article>
+                    <article class="phpdocumentor-element -constant -private ">
+    <h4 class="phpdocumentor-element__name" id="constant_URL_ATTRIBUTE">
+        URL_ATTRIBUTE
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_URL_ATTRIBUTE" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">40</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">What comes before the value of an attribute that holds a URL, also in HTML inside JSON.</p>
+
+    
+    <code class="phpdocumentor-signature phpdocumentor-code ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+        <span class="phpdocumentor-signature__type">mixed</span>
+    <span class="phpdocumentor-signature__name">URL_ATTRIBUTE</span>
+    = <span class="phpdocumentor-signature__default-value">&#039;/(?:\s|xlink:)(?:(?:src|href|poster)\s*=\s*|data=)\\\\*[&quot;\&#039;]\s*$/i&#039;</span>
 </code>
 
 
@@ -399,7 +615,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">33</span>
+    <span class="phpdocumentor-element-found-in__line">47</span>
 
     </aside>
 
@@ -436,7 +652,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">36</span>
+    <span class="phpdocumentor-element-found-in__line">50</span>
 
     </aside>
 
@@ -478,7 +694,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">41</span>
+    <span class="phpdocumentor-element-found-in__line">55</span>
 
     </aside>
 
@@ -524,7 +740,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">185</span>
+    <span class="phpdocumentor-element-found-in__line">196</span>
 
     </aside>
 
@@ -575,7 +791,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">58</span>
+    <span class="phpdocumentor-element-found-in__line">72</span>
 
     </aside>
 
@@ -626,7 +842,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">128</span>
+    <span class="phpdocumentor-element-found-in__line">142</span>
 
     </aside>
 
@@ -677,7 +893,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">260</span>
+    <span class="phpdocumentor-element-found-in__line">417</span>
 
     </aside>
 
@@ -725,28 +941,30 @@
             -private
                                                         "
 >
-    <h4 class="phpdocumentor-element__name" id="method_extractCandidatesFromString">
-        extractCandidatesFromString()
-        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractCandidatesFromString" class="headerlink"><i class="fas fa-link"></i></a>
+    <h4 class="phpdocumentor-element__name" id="method_decodeText">
+        decodeText()
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_decodeText" class="headerlink"><i class="fas fa-link"></i></a>
 
     </h4>
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">227</span>
+    <span class="phpdocumentor-element-found-in__line">377</span>
 
     </aside>
 
-        <p class="phpdocumentor-summary">Extract package-like asset reference candidates from arbitrary text.</p>
+        <p class="phpdocumentor-summary">Decode the entities, the escaped slashes and the percent-encoded HTML of some games, without embedded files.</p>
 
     <code class="phpdocumentor-code phpdocumentor-signature ">
     <span class="phpdocumentor-signature__visibility">private</span>
-                    <span class="phpdocumentor-signature__name">extractCandidatesFromString</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$source</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span></code>
+                    <span class="phpdocumentor-signature__name">decodeText</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$source</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
 
     <div class="phpdocumentor-label-line">
         </div>
     
-    
+        <section class="phpdocumentor-description"><p>An escaped apostrophe between letters does not end a value: it becomes \x01.</p>
+</section>
+
         <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
     <dl class="phpdocumentor-argument-list">
                     <dt class="phpdocumentor-argument-list__entry">
@@ -766,7 +984,124 @@
     
             <section>
         <h5 class="phpdocumentor-return-value__heading">Return values</h5>
-        <span class="phpdocumentor-signature__response_type">array&lt;int, string&gt;</span>
+        <span class="phpdocumentor-signature__response_type">string</span>
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_eachWord">
+        eachWord()
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_eachWord" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">356</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Visit the words of a text that have a dot.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">eachWord</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$text</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">callable&nbsp;</span><span class="phpdocumentor-signature__argument__name">$visit</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">void</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p>One pattern for the whole text takes quadratic time over a long word, such as an embedded image, and
+the callback saves the memory of storing the words.</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$text</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Decoded text.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$visit</span>
+                : <span class="phpdocumentor-argument-list__argument__type">callable</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Receives the word and its offset.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+    
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_extractBrokenFromString">
+        extractBrokenFromString()
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractBrokenFromString" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">243</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Extract the references of a string to files that are not in the package.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">extractBrokenFromString</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$source</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">array&lt;string, bool&gt;</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+        <section class="phpdocumentor-description"><p>A reference is certain when it is a path of the package or the value of an attribute that holds a URL.
+Any other text that looks like a file name may be one, or just a name in a sentence.</p>
+</section>
+
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$source</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>HTML, CSS, JSON value, or other text.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">array&lt;string, bool&gt;</span>
+                    &mdash;
+                <section class="phpdocumentor-description"><p>The references, and whether they are certain.</p>
+</section>
+
             </section>
 
 </article>
@@ -784,7 +1119,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">206</span>
+    <span class="phpdocumentor-element-found-in__line">217</span>
 
     </aside>
 
@@ -835,7 +1170,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">346</span>
+    <span class="phpdocumentor-element-found-in__line">503</span>
 
     </aside>
 
@@ -878,6 +1213,79 @@
             -private
                                                         "
 >
+    <h4 class="phpdocumentor-element__name" id="method_replaceWholeNames">
+        replaceWholeNames()
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_replaceWholeNames" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">283</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Find the names with spaces, quotes or parentheses, which fill a value, an attribute or a url().</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">replaceWholeNames</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$text</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">array&lt;int, string|null&gt;&nbsp;</span><span class="phpdocumentor-signature__argument__reference-operator">&amp;</span><span class="phpdocumentor-signature__argument__name">$paths</span></span><span class="phpdocumentor-signature__argument"><span>[</span><span>, </span><span class="phpdocumentor-signature__argument__type">array&lt;string, bool&gt;&nbsp;</span><span class="phpdocumentor-signature__argument__reference-operator">&amp;</span><span class="phpdocumentor-signature__argument__name">$broken</span><span> = </span><span class="phpdocumentor-signature__argument__default-value">[]</span><span> ]</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$text</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Decoded text.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$paths</span>
+                : <span class="phpdocumentor-argument-list__argument__type">array&lt;int, string|null&gt;</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Collected archive paths.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$broken</span>
+                : <span class="phpdocumentor-argument-list__argument__type">array&lt;string, bool&gt;</span>
+                 = <span class="phpdocumentor-argument-list__argument__default-value">[]</span>            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Collected references to files that are not in the package.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string</span>
+                    &mdash;
+                <section class="phpdocumentor-description"><p>The text without them.</p>
+</section>
+
+            </section>
+
+</article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
     <h4 class="phpdocumentor-element__name" id="method_resolveArchivePath">
         resolveArchivePath()
         <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_resolveArchivePath" class="headerlink"><i class="fas fa-link"></i></a>
@@ -886,7 +1294,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">283</span>
+    <span class="phpdocumentor-element-found-in__line">440</span>
 
     </aside>
 
@@ -937,7 +1345,7 @@
     <aside class="phpdocumentor-element-found-in">
     <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
     :
-    <span class="phpdocumentor-element-found-in__line">302</span>
+    <span class="phpdocumentor-element-found-in__line">459</span>
 
     </aside>
 
@@ -974,6 +1382,66 @@
             </section>
 
 </article>
+                    <article
+        class="phpdocumentor-element
+            -method
+            -private
+                                                        "
+>
+    <h4 class="phpdocumentor-element__name" id="method_textBefore">
+        textBefore()
+        <a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_textBefore" class="headerlink"><i class="fas fa-link"></i></a>
+
+    </h4>
+    <aside class="phpdocumentor-element-found-in">
+    <abbr class="phpdocumentor-element-found-in__file" title="src/Asset/AssetReferenceExtractor.php"><a href="files/src-asset-assetreferenceextractor.html"><abbr title="src/Asset/AssetReferenceExtractor.php">AssetReferenceExtractor.php</abbr></a></abbr>
+    :
+    <span class="phpdocumentor-element-found-in__line">338</span>
+
+    </aside>
+
+        <p class="phpdocumentor-summary">Get the end of the text before an offset, without the indentation.</p>
+
+    <code class="phpdocumentor-code phpdocumentor-signature ">
+    <span class="phpdocumentor-signature__visibility">private</span>
+                    <span class="phpdocumentor-signature__name">textBefore</span><span>(</span><span class="phpdocumentor-signature__argument"><span class="phpdocumentor-signature__argument__type">string&nbsp;</span><span class="phpdocumentor-signature__argument__name">$text</span></span><span class="phpdocumentor-signature__argument"><span>, </span><span class="phpdocumentor-signature__argument__type">int&nbsp;</span><span class="phpdocumentor-signature__argument__name">$offset</span></span><span>)</span><span> : </span><span class="phpdocumentor-signature__response_type">string</span></code>
+
+    <div class="phpdocumentor-label-line">
+        </div>
+    
+    
+        <h5 class="phpdocumentor-argument-list__heading">Parameters</h5>
+    <dl class="phpdocumentor-argument-list">
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$text</span>
+                : <span class="phpdocumentor-argument-list__argument__type">string</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Decoded text.</p>
+</section>
+
+            </dd>
+                    <dt class="phpdocumentor-argument-list__entry">
+                <span class="phpdocumentor-argument-list__argument__name">$offset</span>
+                : <span class="phpdocumentor-argument-list__argument__type">int</span>
+                            </dt>
+            <dd class="phpdocumentor-argument-list__definition">
+                    <section class="phpdocumentor-description"><p>Offset in the text.</p>
+</section>
+
+            </dd>
+            </dl>
+
+    
+
+        
+    
+            <section>
+        <h5 class="phpdocumentor-return-value__heading">Return values</h5>
+        <span class="phpdocumentor-signature__response_type">string</span>
+            </section>
+
+</article>
             </section>
 
         
@@ -996,7 +1464,12 @@
                             <li class="phpdocumentor-on-this-page-section__title">Constants</li>
                 <li>
                     <ul class="phpdocumentor-list -clean">
-                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_ASSET_PATTERN">ASSET_PATTERN</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_EXTENSION">EXTENSION</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_LIST_ITEM">LIST_ITEM</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NAME_END">NAME_END</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NOT_OF_PACKAGE">NOT_OF_PACKAGE</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_PATH_START">PATH_START</a></li>
+                                                    <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_URL_ATTRIBUTE">URL_ATTRIBUTE</a></li>
                                             </ul>
                 </li>
             
@@ -1016,11 +1489,15 @@
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extract">extract()</a></li>
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_findBrokenReferences">findBrokenReferences()</a></li>
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_collectStringValues">collectStringValues()</a></li>
-                                            <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractCandidatesFromString">extractCandidatesFromString()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_decodeText">decodeText()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_eachWord">eachWord()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractBrokenFromString">extractBrokenFromString()</a></li>
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractPathsFromString">extractPathsFromString()</a></li>
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_normalizePath">normalizePath()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_replaceWholeNames">replaceWholeNames()</a></li>
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_resolveArchivePath">resolveArchivePath()</a></li>
                                             <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_resolveArchivePathUncached">resolveArchivePathUncached()</a></li>
+                                            <li class=""><a href="classes/Exelearning-Asset-AssetReferenceExtractor.html#method_textBefore">textBefore()</a></li>
                                     </ul>
             </li>
                     </ul>

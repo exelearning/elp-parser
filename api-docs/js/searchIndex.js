@@ -216,10 +216,30 @@ Search.appendIndex(
             "summary": "Extract\u0020canonical\u0020package\u0020paths\u0020from\u0020a\u0020string.",
             "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractPathsFromString"
         },                {
-            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AextractCandidatesFromString\u0028\u0029",
-            "name": "extractCandidatesFromString",
-            "summary": "Extract\u0020package\u002Dlike\u0020asset\u0020reference\u0020candidates\u0020from\u0020arbitrary\u0020text.",
-            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractCandidatesFromString"
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AextractBrokenFromString\u0028\u0029",
+            "name": "extractBrokenFromString",
+            "summary": "Extract\u0020the\u0020references\u0020of\u0020a\u0020string\u0020to\u0020files\u0020that\u0020are\u0020not\u0020in\u0020the\u0020package.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_extractBrokenFromString"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AreplaceWholeNames\u0028\u0029",
+            "name": "replaceWholeNames",
+            "summary": "Find\u0020the\u0020names\u0020with\u0020spaces,\u0020quotes\u0020or\u0020parentheses,\u0020which\u0020fill\u0020a\u0020value,\u0020an\u0020attribute\u0020or\u0020a\u0020url\u0028\u0029.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_replaceWholeNames"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AtextBefore\u0028\u0029",
+            "name": "textBefore",
+            "summary": "Get\u0020the\u0020end\u0020of\u0020the\u0020text\u0020before\u0020an\u0020offset,\u0020without\u0020the\u0020indentation.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_textBefore"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AeachWord\u0028\u0029",
+            "name": "eachWord",
+            "summary": "Visit\u0020the\u0020words\u0020of\u0020a\u0020text\u0020that\u0020have\u0020a\u0020dot.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_eachWord"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AdecodeText\u0028\u0029",
+            "name": "decodeText",
+            "summary": "Decode\u0020the\u0020entities,\u0020the\u0020escaped\u0020slashes\u0020and\u0020the\u0020percent\u002Dencoded\u0020HTML\u0020of\u0020some\u0020games,\u0020without\u0020embedded\u0020files.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_decodeText"
         },                {
             "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AcollectStringValues\u0028\u0029",
             "name": "collectStringValues",
@@ -241,10 +261,35 @@ Search.appendIndex(
             "summary": "Normalize\u0020a\u0020package\u0020path\u0020without\u0020allowing\u0020it\u0020to\u0020move\u0020above\u0020the\u0020archive\u0020root.",
             "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#method_normalizePath"
         },                {
-            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AASSET_PATTERN",
-            "name": "ASSET_PATTERN",
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AEXTENSION",
+            "name": "EXTENSION",
             "summary": "",
-            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_ASSET_PATTERN"
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_EXTENSION"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003ANAME_END",
+            "name": "NAME_END",
+            "summary": "The\u0020extension\u0020and\u0020the\u0020end\u0020of\u0020the\u0020name\u003A\u0020not\u0020the\u0020.doc\u0020of\u0020a\u0020MIME\u0020type\u0020nor\u0020the\u0020.jpg\u0020of\u0020a.jpg.avif.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NAME_END"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003APATH_START",
+            "name": "PATH_START",
+            "summary": "",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_PATH_START"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003ALIST_ITEM",
+            "name": "LIST_ITEM",
+            "summary": "The\u0020end\u0020of\u0020a\u0020name\u0020in\u0020a\u0020list\u0020of\u0020files,\u0020also\u0020of\u0020other\u0020types.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_LIST_ITEM"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003AURL_ATTRIBUTE",
+            "name": "URL_ATTRIBUTE",
+            "summary": "What\u0020comes\u0020before\u0020the\u0020value\u0020of\u0020an\u0020attribute\u0020that\u0020holds\u0020a\u0020URL,\u0020also\u0020in\u0020HTML\u0020inside\u0020JSON.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_URL_ATTRIBUTE"
+        },                {
+            "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003ANOT_OF_PACKAGE",
+            "name": "NOT_OF_PACKAGE",
+            "summary": "Another\u0020site,\u0020a\u0020file\u0020of\u0020the\u0020editor\u0020\u0028\/v4.0.6\/files\/...\u0029,\u0020or\u0020a\u0020page\u0020with\u0020a\u0020name\u0020in\u0020its\u0020query,\u0020but\u0020not\u0020a\u0020path.",
+            "url": "classes/Exelearning-Asset-AssetReferenceExtractor.html#constant_NOT_OF_PACKAGE"
         },                {
             "fqsen": "\\Exelearning\\Asset\\AssetReferenceExtractor\u003A\u003A\u0024archiveLookup",
             "name": "archiveLookup",
@@ -698,7 +743,7 @@ Search.appendIndex(
         },                {
             "fqsen": "\\Exelearning\\ELPParser\u003A\u003AgetMissingAssets\u0028\u0029",
             "name": "getMissingAssets",
-            "summary": "Get\u0020unique\u0020unresolved\u0020asset\u0020reference\u0020strings.",
+            "summary": "Get\u0020unique\u0020unresolved\u0020asset\u0020reference\u0020strings,\u0020without\u0020the\u0020doubtful\u0020ones\u0020of\u0020getBrokenReferences\u0028\u0029.",
             "url": "classes/Exelearning-ELPParser.html#method_getMissingAssets"
         },                {
             "fqsen": "\\Exelearning\\ELPParser\u003A\u003AfilterAssetPathsByType\u0028\u0029",
