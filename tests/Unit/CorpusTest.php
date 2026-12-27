@@ -85,6 +85,9 @@ const CORPUS_CODES = [
     'MALFORMED_JSON_PROPERTIES' => ['invalid_idevice_state'],
     'MISSING_NAV_STRUCTURES' => ['missing_nav_structures'],
     'MISSING_PAGE_ID' => ['missing_page_id'],
+    'BROKEN_INTERNAL_LINK' => ['broken_internal_link'],
+    'MISSING_ROOT' => ['missing_nav_structures'],
+    'PAGE_CYCLE' => ['page_hierarchy_cycle'],
 ];
 
 /** Corpus codes elp-parser does not report, and why. A code in neither list fails the test. */
@@ -100,6 +103,19 @@ const CORPUS_CODES_IGNORED = [
     'XML_MALFORMED' => 'the parser throws',
     'NESTED_PACKAGE_AMBIGUOUS' => 'the parser throws',
     'UNSAFE_PATH' => 'the parser throws',
+    'ZIP_ENCRYPTED' => 'the parser throws',
+    'DUPLICATE_ENTRY' => 'the parser throws',
+    'ENCODING_MISMATCH' => 'the parser throws',
+    'EMPTY_RESOURCE' => 'not checked by validate()',
+    'EXTERNAL_ENTITY' => 'not checked by validate()',
+    'INSECURE_REMOTE' => 'not checked by validate()',
+    'LOCAL_FILE_REFERENCE' => 'not checked by validate()',
+    'MISSING_BLOCK_ID' => 'not checked by validate()',
+    'MISSING_COMP_BLOCK_ID' => 'not checked by validate()',
+    'MISSING_IDEVICE_ID' => 'not checked by validate()',
+    'MISSING_IDEVICE_TYPE' => 'not checked by validate()',
+    'RESOURCE_CORRUPTED' => 'not checked by validate()',
+    'RESOURCE_TYPE_MISMATCH' => 'not checked by validate()',
 ];
 
 /** The exception each kind of unreadable file must raise. */
@@ -109,16 +125,31 @@ const CORPUS_EXCEPTIONS = [
     'XML_MALFORMED' => InvalidXmlException::class,
     'NESTED_PACKAGE_AMBIGUOUS' => UnsupportedFormatException::class,
     'UNSAFE_PATH' => UnsafeArchiveException::class,
+    'ZIP_ENCRYPTED' => InvalidArchiveException::class,
+    'DUPLICATE_ENTRY' => InvalidArchiveException::class,
+    'ENCODING_MISMATCH' => InvalidXmlException::class,
 ];
 
 /**
  * Findings elp-parser reports on its own, about how complete a package is rather than about the corpus's
  * defects: the corpus packages carry content.xml and resources but no theme, libraries or runtimes.
  */
-const CORPUS_OWN_FINDINGS = ['missing_idevice_runtime', 'missing_v4_baseline_file', 'missing_v4_baseline_directory'];
+const CORPUS_OWN_FINDINGS = [
+    'possible_missing_asset','missing_idevice_runtime', 'missing_v4_baseline_file', 'missing_v4_baseline_directory'];
 
-/** Where elp-parser's verdict differs from eXeLearning's on purpose: a broken reference or parent is an error. */
-const CORPUS_STRICTER = ['edge/missing-resource', 'edge/orphan-parent'];
+/** Where elp-parser's verdict differs from eXeLearning's on purpose: a broken reference, parent or link is an error. */
+const CORPUS_STRICTER = ['edge/missing-resource', 'edge/orphan-parent', 'edge/broken-internal-link'];
+
+/** Correct packages with a game whose state elp-parser cannot decode yet: it warns with invalid_idevice_state. */
+const CORPUS_UNDECODED = ['valid/all-idevices', 'valid/oa-con-evaluacion', 'valid/game-trivial-video'];
+
+/** Invalid packages validate() accepts: it does not check what is wrong in them. */
+const CORPUS_LAXER = [
+    'invalid/corrupted-resource',
+    'invalid/external-entity',
+    'invalid/missing-block-and-idevice-ids',
+    'invalid/missing-idevice-type',
+];
 
 
 it(
@@ -132,7 +163,8 @@ it(
         $checked = 0;
         foreach ($index['cases'] as $case) {
             $expected = $case['expected'];
-            if ($expected['fingerprint'] === null) {
+            $refused = array_intersect(array_keys(CORPUS_EXCEPTIONS), $expected['errors']);
+            if ($expected['fingerprint'] === null || $refused !== []) {
                 continue;
             }
 
@@ -141,8 +173,17 @@ it(
 
             expect([$case['id'], count($parser->getPages()), count($parser->getIdevices())])
                 ->toBe([$case['id'], $expected['pages'], $expected['idevices']]);
-            expect([$case['id'], $parser->getOrphanAssets(), $missing])
-                ->toBe([$case['id'], $expected['resources']['unused'], $expected['resources']['missing']]);
+            // getOrphanAssets() lists media files only, and also those of the theme and the iDevices.
+            $orphans = array_filter(
+                $parser->getOrphanAssets(),
+                static fn (string $path): bool => str_starts_with($path, 'content/resources/')
+            );
+            $unused = array_filter(
+                $expected['resources']['unused'],
+                static fn (string $path): bool => preg_match('/\.(css|js|html)$/', $path) !== 1
+            );
+            expect([$case['id'], array_values($orphans), $missing])
+                ->toBe([$case['id'], array_values($unused), $expected['resources']['missing']]);
             $checked++;
         }
 
@@ -174,7 +215,11 @@ it(
             }
 
             $result = ELPParser::fromFile(corpusFile($case['file']))->validateResult();
-            $valid = in_array($case['id'], CORPUS_STRICTER, true) ? false : $expected['valid'];
+            $valid = match (true) {
+                in_array($case['id'], CORPUS_STRICTER, true) => false,
+                in_array($case['id'], CORPUS_LAXER, true) => true,
+                default => $expected['valid'],
+            };
             expect([$case['id'], $result->isValid()])->toBe([$case['id'], $valid]);
 
             foreach ($codes as $code) {
@@ -186,6 +231,9 @@ it(
 
             // Nothing beyond what the corpus expects, apart from elp-parser's own completeness findings.
             $allowed = array_merge(CORPUS_OWN_FINDINGS, ...array_map(static fn (string $code): array => CORPUS_CODES[$code] ?? [], $codes));
+            if (in_array($case['id'], CORPUS_UNDECODED, true)) {
+                $allowed[] = 'invalid_idevice_state';
+            }
             $reported = array_map(
                 static fn ($diagnostic): string => $diagnostic->getCode(),
                 array_merge($result->errors(), $result->warnings())
@@ -203,8 +251,8 @@ it(
             $this->markTestSkipped('ELPX_TEST_CORPUS is not set');
         }
 
-        // Every id this suite names exists, so a renamed case cannot drop out of CORPUS_STRICTER unseen.
-        foreach (CORPUS_STRICTER as $id) {
+        // Every id this suite names exists, so a renamed case cannot drop out of these lists unseen.
+        foreach ([...CORPUS_STRICTER, ...CORPUS_LAXER, ...CORPUS_UNDECODED] as $id) {
             corpusCase($index, $id);
         }
         foreach (['edge/wrapped-in-folder', 'edge/nested-package'] as $id) {

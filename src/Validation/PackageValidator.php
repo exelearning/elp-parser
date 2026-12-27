@@ -34,9 +34,18 @@ class PackageValidator
         $warnings = [];
 
         foreach ($parser->getBrokenReferences() as $reference) {
-            $errors[] = [
-                'code' => 'missing_asset',
-                'message' => 'Referenced asset does not exist in the package.',
+            if ($reference['certain'] ?? true) {
+                $errors[] = [
+                    'code' => 'missing_asset',
+                    'message' => 'Referenced asset does not exist in the package.',
+                    'context' => $reference,
+                ];
+                continue;
+            }
+
+            $warnings[] = [
+                'code' => 'possible_missing_asset',
+                'message' => 'A text looks like the name of a file that does not exist in the package.',
                 'context' => $reference,
             ];
         }

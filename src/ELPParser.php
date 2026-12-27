@@ -1246,7 +1246,7 @@ class ELPParser implements JsonSerializable
     }
 
     /**
-     * Get unique unresolved asset reference strings.
+     * Get unique unresolved asset reference strings, without the doubtful ones of getBrokenReferences().
      *
      * @return array<int, string>
      */
@@ -1254,7 +1254,10 @@ class ELPParser implements JsonSerializable
     {
         $references = array_map(
             static fn(array $reference): string => (string) ($reference['reference'] ?? ''),
-            $this->getBrokenReferences()
+            array_filter(
+                $this->getBrokenReferences(),
+                static fn(array $reference): bool => (bool) ($reference['certain'] ?? true)
+            )
         );
 
         $references = array_values(array_unique(array_filter($references)));
