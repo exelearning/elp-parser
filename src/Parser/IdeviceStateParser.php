@@ -90,9 +90,10 @@ class IdeviceStateParser
         if ($json !== null) {
             $state = $this->decodeJson($json, self::PATTERN_DATA_GAME);
             if ($state['decodeError'] === null) {
-                array_walk_recursive($state['data'], static function (&$value): void {
+                $tag = '~</?[a-z][a-z0-9]*+(?:\s++[a-z-]++\s*+=[^<>]*+|\s*+/?)>~i'; // not "x<y & z>2"
+                array_walk_recursive($state['data'], static function (&$value) use ($tag): void {
                     // Entities are of the HTML of a text, or of the element when the text has none.
-                    if (is_string($value) && preg_match('/<\/?[a-z][^<>]*>/i', $value) !== 1) {
+                    if (is_string($value) && preg_match($tag, $value) !== 1) {
                         $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     }
                 });

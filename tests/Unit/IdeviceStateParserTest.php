@@ -246,9 +246,9 @@ it(
         }
 
         // The entities of a text with tags are of its HTML; those of any other text are of the element.
-        $game = '{"a":"<p>di &quot;hola&quot; y usa &lt;b&gt;</p>","b":{"url":"?a=1&amp;b=2"},"c":"di &quot;hola&quot;","d":1,"e":"x<3 &amp; y"}';
+        $game = '{"a":"<p>di &quot;hola&quot; y usa &lt;b&gt;</p>","b":{"url":"?a=1&amp;b=2"},"c":"di &quot;hola&quot;","d":1,"e":["x<3 &amp; y","x<y &amp; z>2","a<br>&amp;","<img src=\\"a\\"> &amp;"]}';
         expect($parser->parse('<div class="x-DataGame">' . $game . '</div>', '')['data'])->toBe(
-            ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>', 'b' => ['url' => '?a=1&b=2'], 'c' => 'di "hola"', 'd' => 1, 'e' => 'x<3 & y']
+            ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>', 'b' => ['url' => '?a=1&b=2'], 'c' => 'di "hola"', 'd' => 1, 'e' => ['x<3 & y', 'x<y & z>2', 'a<br>&amp;', '<img src="a"> &amp;']]
         );
         expect($parser->parse('<div class="x-DataGame">{&quot;a&quot;:&quot;&lt;b&gt;&quot;}</div>', '')['data'])->toBe(['a' => '<b>']);
     }
