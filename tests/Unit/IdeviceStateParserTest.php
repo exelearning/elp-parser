@@ -235,14 +235,12 @@ it(
         // A text with a tag that is not closed, and an element closed with another tag: up to the first closing tag.
         expect($parser->parse('<div><div class="x-DataGame">{"a":"<div>x"}</div><p>z</p></div>', '')['data'])->toBe(['a' => 'x']);
         expect($parser->parse('<div class="x-DataGame">{"a":1}</p>', '')['data'])->toBe(['a' => 1]);
-        // Entities are of the HTML of the texts, unless all the JSON is escaped.
-        $texts = ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>'];
-        expect($parser->parse('<div class="x-DataGame">' . json_encode($texts) . '</div>', '')['data'])->toBe($texts);
+        // The entities of a text with tags are of its HTML; those of any other text are of the element.
+        $game = '{"a":"<p>di &quot;hola&quot; y usa &lt;b&gt;</p>","b":{"url":"?a=1&amp;b=2"},"c":"di &quot;hola&quot;","d":1}';
+        expect($parser->parse('<div class="x-DataGame">' . $game . '</div>', '')['data'])->toBe(
+            ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>', 'b' => ['url' => '?a=1&b=2'], 'c' => 'di "hola"', 'd' => 1]
+        );
         expect($parser->parse('<div class="x-DataGame">{&quot;a&quot;:&quot;&lt;b&gt;&quot;}</div>', '')['data'])->toBe(['a' => '<b>']);
-        // Written by a browser: with no tags, the entities are of the element.
-        expect($parser->parse('<div class="x-DataGame">{"a":"&lt;p&gt;Sol &amp; luna&lt;/p&gt;"}</div>', '')['data'])
-            ->toBe(['a' => '<p>Sol & luna</p>']);
-        expect($parser->parse('<div class="x-DataGame">{"a":"di &quot;hola&quot;"}</div>', '')['data'])->toBe(['a' => 'di &quot;hola&quot;']);
         // Data inside other tags, or followed by one.
         expect($parser->parse('<div class="x-DataGame"><p>{"a":"<b>x</b>"}</p></div>', '')['data'])->toBe(['a' => 'x']);
         expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);
@@ -296,5 +294,19 @@ it(
         $start = microtime(true);
         expect((new IdeviceStateParser())->parse($html, '')['data'])->toBe(['a' => 1]);
         expect(microtime(true) - $start)->toBeLessThan(2.0);
+    }
+);
+
+it(
+    'reads a rubric with a large embedded image without storing each character',
+    function () {
+        $image = str_repeat('A', 3000000);
+        $html = '<div class="exe-rubrics-DataGame">%7B%22a%22%3A%22' . $image . '%F3%22%7D</div>';
+        $before = memory_get_usage();
+        $limit = ini_set('memory_limit', (string) (memory_get_usage(true) + 40000000));
+        $state = (new IdeviceStateParser())->parse($html, '');
+        ini_set('memory_limit', (string) $limit);
+        expect($state['data'] === ['a' => $image . 'ó'])->toBeTrue();
+        expect(memory_get_usage() - $before)->toBeLessThan(10000000);
     }
 );

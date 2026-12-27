@@ -10,6 +10,7 @@ See the current pull requests and GitHub release notes for changes not yet publi
 
 - The state of games kept as plain JSON (flip cards, before/after, drag and drop, relate, trivial, math operations, periodic table…) is read when a text of the game has HTML. It was cut at the first closing tag and reported as `invalid_idevice_state`.
 - The state of rubrics with accents or emoji is read.
+- The state of games of more than 1 MB, for example with embedded images, is read. It was left empty without a warning.
 
 ## 1.1.2 - 2026-12-27
 
