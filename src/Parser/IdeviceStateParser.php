@@ -24,6 +24,8 @@ class IdeviceStateParser
     public const PATTERN_EMBEDDED_JSON = 'embedded-json';
     public const PATTERN_HTML_ONLY = 'html-only';
 
+    private const HEX = '0123456789ABCDEFabcdef';
+
     /**
      * Parse normalized iDevice state.
      *
@@ -69,7 +71,7 @@ class IdeviceStateParser
     {
         if (
             preg_match(
-                '/<([a-z][a-z0-9]*+)[^>]*class=("|\')[^"\']*DataGame[^"\']*\2[^>]*>/i',
+                '/<[^>]*class=("|\')[^"\']*DataGame[^"\']*\1[^>]*>/i',
                 $html,
                 $matches,
                 PREG_OFFSET_CAPTURE
@@ -83,10 +85,10 @@ class IdeviceStateParser
             return null;
         }
 
-        // Plain JSON has the HTML of its texts as it is, so the element ends at its own closing tag.
-        $content = trim(substr($html, $start, $this->elementEnd($html, $matches[1][0], $start) - $start));
-        if (preg_match('/^[\[{]/', $content) === 1) {
-            $state = $this->decodeJson($content, self::PATTERN_DATA_GAME);
+        // Plain JSON has the HTML of its texts as it is, so it goes to its own end, not to the first closing tag.
+        $json = $this->jsonAt($html, $start);
+        if ($json !== null) {
+            $state = $this->decodeJson($json, self::PATTERN_DATA_GAME);
             if ($state['decodeError'] === null) {
                 array_walk_recursive($state['data'], static function (&$value): void {
                     // Entities are of the HTML of a text, or of the element when the text has none.
@@ -99,36 +101,47 @@ class IdeviceStateParser
             }
         }
 
-        // The text of the element. If that is not a game either, a text has a tag that is not closed: up to the
-        // first closing tag.
-        $text = static fn (string $part): string => trim(html_entity_decode(strip_tags($part), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        $state = $this->decodeDataGame($text($content));
+        $payload = strip_tags(substr($html, $start, $closing[0][1] - $start));
 
-        return $state['decodeError'] === null
-            ? $state
-            : $this->decodeDataGame($text(substr($html, $start, $closing[0][1] - $start)));
+        return $this->decodeDataGame(trim(html_entity_decode($payload, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     }
 
     /**
-     * Where the closing tag of an element starts, or the end of the HTML when it has none.
+     * The JSON object or array that starts there, when only a tag comes after it.
      *
      * @param string $html  Rendered HTML.
-     * @param string $tag   Name of the element.
-     * @param int    $start Where its content starts.
+     * @param int    $start Where the content of the element starts.
      *
-     * @return int
+     * @return string|null
      */
-    private function elementEnd(string $html, string $tag, int $start): int
+    private function jsonAt(string $html, int $start): ?string
     {
-        for ($depth = 1; preg_match("/<(\\/?)$tag\\b[^>]*>/i", $html, $matches, PREG_OFFSET_CAPTURE, $start) === 1;) {
-            $depth += $matches[1][0] === '' ? 1 : -1;
-            if ($depth === 0) {
-                return $matches[0][1];
-            }
-            $start = $matches[0][1] + strlen($matches[0][0]);
+        $start += strspn($html, " \t\r\n", $start);
+        if (strspn($html, '{[', $start, 1) === 0) {
+            return null;
         }
 
-        return strlen($html);
+        $length = strlen($html);
+        $at = $start;
+        $depth = 0;
+        do {
+            $at += strcspn($html, '"{}[]', $at);
+            if ($at >= $length) {
+                return null;
+            }
+            $char = $html[$at++];
+            if ($char === '"') {
+                // To the quote that ends the string.
+                while (($at += strcspn($html, '"\\', $at)) < $length && $html[$at] === '\\') {
+                    $at += 2;
+                }
+                $at++;
+            } else {
+                $depth += $char === '{' || $char === '[' ? 1 : -1;
+            }
+        } while ($depth > 0);
+
+        return preg_match('/\G\s*</', $html, $next, 0, $at) === 1 ? substr($html, $start, $at - $start) : null;
     }
 
     /**
@@ -192,11 +205,11 @@ class IdeviceStateParser
         $length = strlen($payload);
         for ($i = 0; $i < $length; $i++) {
             $char = $payload[$i];
-            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && ctype_xdigit($hex = substr($payload, $i + 2, 4))) {
-                $unit = hexdec($hex);
+            if ($char === '%' && $i + 5 < $length && $payload[$i + 1] === 'u' && strspn($payload, self::HEX, $i + 2, 4) === 4) {
+                $unit = hexdec(substr($payload, $i + 2, 4));
                 $i += 5;
-            } elseif ($char === '%' && $i + 2 < $length && ctype_xdigit($hex = substr($payload, $i + 1, 2))) {
-                $unit = hexdec($hex);
+            } elseif ($char === '%' && $i + 2 < $length && strspn($payload, self::HEX, $i + 1, 2) === 2) {
+                $unit = hexdec(substr($payload, $i + 1, 2));
                 $i += 2;
             } elseif (ord($char) < 0x80) {
                 $unit = ord($char);

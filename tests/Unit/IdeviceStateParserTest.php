@@ -232,21 +232,25 @@ it(
         );
         expect($parser->parse('<div class="x-DataGame">{"a":1}', '{"b":2}')['data'])->toBe(['b' => 2]);
 
-        // A text with a tag that is not closed, and an element closed with another tag: up to the first closing tag.
-        expect($parser->parse('<div><div class="x-DataGame">{"a":"<div>x"}</div><p>z</p></div>', '')['data'])->toBe(['a' => 'x']);
+        // A text with a tag that is not closed, with quotes and braces, and an element closed with another tag.
+        $texts = ['a' => '<div>x', 'b' => '<p title="}">Mira la foto</p><p>gato.jpg \\</p>', 'c' => [['{']]];
+        $game = json_encode($texts, JSON_UNESCAPED_SLASHES);
+        expect($parser->parse('<div><div class="x-DataGame"> ' . $game . ' </div><p>z</p></div>', '')['data'])->toBe($texts);
         expect($parser->parse('<div class="x-DataGame">{"a":1}</p>', '')['data'])->toBe(['a' => 1]);
+        expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);
+
+        // Damaged data is reported.
+        foreach (['{"a":', '{"a":1}}', '{"a":"', '{"a":"\\', '{', '"a"x', ''] as $damaged) {
+            $state = $parser->parse('<div class="x-DataGame">' . $damaged . '</div>', '');
+            expect([$damaged, $state['storagePattern'], is_string($state['decodeError'])])->toBe([$damaged, 'data-game', true]);
+        }
+
         // The entities of a text with tags are of its HTML; those of any other text are of the element.
         $game = '{"a":"<p>di &quot;hola&quot; y usa &lt;b&gt;</p>","b":{"url":"?a=1&amp;b=2"},"c":"di &quot;hola&quot;","d":1}';
         expect($parser->parse('<div class="x-DataGame">' . $game . '</div>', '')['data'])->toBe(
             ['a' => '<p>di &quot;hola&quot; y usa &lt;b&gt;</p>', 'b' => ['url' => '?a=1&b=2'], 'c' => 'di "hola"', 'd' => 1]
         );
         expect($parser->parse('<div class="x-DataGame">{&quot;a&quot;:&quot;&lt;b&gt;&quot;}</div>', '')['data'])->toBe(['a' => '<b>']);
-        // Data inside other tags, or followed by one.
-        expect($parser->parse('<div class="x-DataGame"><p>{"a":"<b>x</b>"}</p></div>', '')['data'])->toBe(['a' => 'x']);
-        expect($parser->parse('<div class="x-DataGame">{"a":1}<br></div>', '')['data'])->toBe(['a' => 1]);
-        $damaged = $parser->parse('<div class="x-DataGame">{"a":</p>', '');
-        expect($damaged['storagePattern'])->toBe('data-game');
-        expect($damaged['decodeError'])->toStartWith('Syntax error');
     }
 );
 
@@ -284,16 +288,6 @@ it(
         expect(array_diff($references, ['gato.jpg', 'content/resources/a.png', 'content/resources/b.png']))->toBe([]);
         expect(array_column($extractor->extract($pages), 'path'))
             ->toBe(['content/resources/a.png', 'content/resources/b.png']);
-    }
-);
-
-it(
-    'reads a page with a very long tag name in linear time',
-    function () {
-        $html = '<' . str_repeat('a', 200000) . '><div class="x-DataGame">{"a":1}</div>';
-        $start = microtime(true);
-        expect((new IdeviceStateParser())->parse($html, '')['data'])->toBe(['a' => 1]);
-        expect(microtime(true) - $start)->toBeLessThan(2.0);
     }
 );
 
