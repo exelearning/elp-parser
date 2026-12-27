@@ -6,6 +6,8 @@ This project follows Semantic Versioning for its public API.
 
 See the current pull requests and GitHub release notes for changes not yet published.
 
+## 1.1.2 - 2026-12-27
+
 ### Fixed
 
 - Correct packages were reported as not valid because a MIME type, a download name, a line of code or a file name in a sentence was taken for a missing file. Names with spaces are now found whole.
