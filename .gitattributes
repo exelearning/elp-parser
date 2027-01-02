@@ -1,4 +1,5 @@
 /.distignore             export-ignore
+/AGENTS.md               export-ignore
 /.editorconfig           export-ignore
 /.env                    export-ignore
 /.gitattributes          export-ignore
